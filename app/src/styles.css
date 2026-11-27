@@ -493,3 +493,13 @@ textarea.input { resize: vertical; }
   * { transition: none !important; }
   .btn:active, .qa:active { transform: none; }
 }
+
+/* 手機頂端安全區域的底色（避免捲動內容露出在狀態列下方） */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+}

@@ -5,6 +5,10 @@
 - 初版：網頁（PWA，可加入 iPhone 主畫面）
 - 後續：以同一份程式碼打包成 iOS App
 
+## App
+
+程式在 [`app/`](app/README.md)（v0.1 網頁版）。
+
 ## 文件導覽
 
 所有研究、規格、使用習慣都放在 [`docs/`](docs/README.md)，從那裡開始看。

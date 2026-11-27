@@ -4,7 +4,7 @@
 Vehicle 1 ──< FuelLog
         1 ──< ServiceRecord 1 ──< ServiceItem
         1 ──< VehicleExpense
-        1 ──< Reminder
+
 
 Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料連結
 ```
@@ -18,6 +18,8 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | plate | string? | 車牌 |
 | vin | string? | 車身號碼（現用 App 以 VIN 當車輛標題） |
 | fuelType | `92` \| `95` \| `98` \| `diesel` \| `ev` | |
+| brand / model | string? | 廠牌、車型 |
+| manualOdometer | number? | 手動輸入的目前里程 |
 | initialOdometer | number | 開始記錄時的里程 |
 
 ## FuelLog 加油
@@ -64,13 +66,15 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | amount | number | |
 | note | string? | |
 
-## Reminder 提醒
+## 提醒（v0.1 直接存在 Vehicle 上）
 | 欄位 | 型別 | 說明 |
 |---|---|---|
-| id, vehicleId | string | |
-| type | `insurance` \| `inspection` \| `service` \| `custom` | 保險、驗車、保養、自訂 |
-| dueDate | date? | 到期日 → 顯示「剩 N 天 / 逾期」 |
-| dueOdometer | number? | 到期里程（保養用） |
+| insuranceDue | date? | 保險到期日 → 顯示「剩 N 天 / 逾期 N 天」 |
+| inspectionDue | date? | 驗車日期 |
+| serviceDueOdometer | number? | 下次保養里程 → 「剩 N km / 超過 N km」 |
+| serviceDueDate | date? | 下次保養日期（與里程取較急者） |
+
+30 天內／500 km 內顯示黃色，逾期顯示紅色。
 
 ## Expense 消費
 | 欄位 | 型別 | 說明 |
