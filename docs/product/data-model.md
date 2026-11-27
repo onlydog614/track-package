@@ -87,6 +87,7 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | carrier | string? | 載具名稱（手機條碼、全聯福利卡…） |
 | sellerTaxId | string? | 商店統編 |
 | status | string | 開立 / 作廢 / 折讓 |
+| reimbursed | boolean? | 報帳（打統編等），不計入月花費；重新匯入會保留 |
 | items | {name, subtotal}[] | 發票明細；僅供查詢，金額以 amount 為準 |
 | categoryId | string | |
 | source | `csv` \| `manual` \| `qr` | |

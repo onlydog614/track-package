@@ -15,6 +15,7 @@ export function ExpenseForm({ id }: { id?: string }) {
   const [category, setCategory] = useState('餐飲');
   const [note, setNote] = useState('');
   const [applyAll, setApplyAll] = useState(false);
+  const [reimbursed, setReimbursed] = useState(false);
   const [sameCount, setSameCount] = useState(0);
   const [loaded, setLoaded] = useState(!id);
 
@@ -29,6 +30,7 @@ export function ExpenseForm({ id }: { id?: string }) {
       setMerchant(x.merchant);
       setCategory(x.category);
       setNote(x.note ?? '');
+      setReimbursed(!!x.reimbursed);
       if (x.source === 'csv') repo.sameMerchantExpenses(shortMerchant(x.merchant), x.category).then((a) => setSameCount(a.length));
       setLoaded(true);
     });
@@ -45,7 +47,7 @@ export function ExpenseForm({ id }: { id?: string }) {
     }
     if (isCsv && e && category !== e.category && applyAll) {
       const n = await repo.setMerchantCategory(keyword, category, e.category);
-      await repo.saveExpense({ ...e, category, note: note.trim() || undefined });
+      await repo.saveExpense({ ...e, category, note: note.trim() || undefined, reimbursed: reimbursed || undefined });
       bump();
       toast(`已把「${keyword}」的 ${n} 張發票改成 ${category}，之後匯入也會套用`);
       pop();
@@ -60,9 +62,10 @@ export function ExpenseForm({ id }: { id?: string }) {
       merchant: merchant.trim(),
       category,
       note: note.trim() || undefined,
+      reimbursed: reimbursed || undefined,
     });
     bump();
-    toast('已儲存');
+    toast(reimbursed ? '已儲存・標記為報帳，不算進花費' : '已儲存');
     pop();
   };
 
@@ -125,6 +128,7 @@ export function ExpenseForm({ id }: { id?: string }) {
             label={`「${keyword}」原本是「${e.category}」的 ${sameCount} 張發票都改，之後匯入也套用`}
           />
         )}
+        <Toggle checked={reimbursed} onChange={setReimbursed} label="報帳／不算我的花費（例如打統編）" />
         <Field label="備註（選填）">
           <input className="input" value={note} onChange={(ev) => setNote(ev.target.value)} />
         </Field>

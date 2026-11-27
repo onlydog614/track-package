@@ -275,10 +275,22 @@ await check('發票：改分類並套用同店家', async () => {
   await page.locator('.row', { hasText: '全家便利商店' }).click();
   await expectText('AA00000001');
   await page.getByRole('radio', { name: '餐飲' }).click();
-  await page.getByRole('switch').click();
+  await page.getByRole('switch', { name: /都改/ }).click();
   await save();
   await toast('之後匯入也會套用');
   await page.locator('.row', { hasText: '全家便利商店' }).locator('.tag.cat', { hasText: '餐飲' }).waitFor();
+});
+
+await check('發票：標記報帳不計入花費', async () => {
+  await page.getByRole('button', { name: '下個月' }).click();
+  await page.locator('.row', { hasText: '統一精工' }).click();
+  await page.getByRole('switch', { name: /報帳/ }).click();
+  await save();
+  await toast('標記為報帳');
+  await expectText('$30');
+  await expectText('另有報帳 1 張 $1,256 不計入');
+  await page.locator('.row', { hasText: '統一精工' }).locator('.tag', { hasText: '報帳' }).waitFor();
+  await page.getByRole('button', { name: '上個月' }).click();
 });
 
 await check('發票：點分類篩選', async () => {

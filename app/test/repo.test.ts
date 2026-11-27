@@ -81,3 +81,18 @@ describe('修正後行為', () => {
     expect(await repo.maxRecordOdometer(car.id)).toMatchObject({ odometer: 785630, kind: '加油' });
   });
 });
+
+describe('報帳', () => {
+  it('標記報帳後不計入，重新匯入仍保留', async () => {
+    const { isCounted } = await import('../src/domain/invoiceCsv');
+    const text = readFileSync(new URL('./fixtures/sample-invoices.csv', import.meta.url), 'utf8');
+    const inv = parseInvoiceCsv(text).invoices;
+    await repo.importInvoices(inv);
+    const e = (await repo.listExpenses()).find((x) => x.invoiceNo === 'AA00000004')!;
+    await repo.saveExpense({ ...e, reimbursed: true });
+    await repo.importInvoices(inv);
+    const again = (await repo.listExpenses()).find((x) => x.invoiceNo === 'AA00000004')!;
+    expect(again.reimbursed).toBe(true);
+    expect(isCounted(again)).toBe(false);
+  });
+});

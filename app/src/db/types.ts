@@ -83,6 +83,8 @@ export interface Expense {
   carrier?: string;
   sellerTaxId?: string;
   status: string;
+  /** 報帳等不算自己的花費（例如打統編的公司發票） */
+  reimbursed?: boolean;
   items: InvoiceItem[];
   category: string;
   source: 'csv' | 'manual';

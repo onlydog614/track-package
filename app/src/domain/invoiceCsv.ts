@@ -177,7 +177,8 @@ function parseItemRowCsv(text: string): ParseResult {
   return { invoices, skippedLines, badDates: all.length - invoices.length };
 }
 
-/** 作廢、折讓類狀態不計入花費 */
-export function isCounted(e: Pick<Expense, 'status'>): boolean {
+/** 作廢、折讓類狀態，或標記為報帳的，不計入花費 */
+export function isCounted(e: Pick<Expense, 'status' | 'reimbursed'>): boolean {
+  if (e.reimbursed) return false;
   return !/作廢|註銷|折讓|退貨/.test(e.status || '');
 }

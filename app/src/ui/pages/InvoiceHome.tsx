@@ -64,6 +64,7 @@ export function InvoiceHome() {
   if (!data || !months) return null;
 
   const counted = data.cur.filter(isCounted);
+  const reimb = data.cur.filter((e) => e.reimbursed);
   const total = counted.reduce((a, e) => a + e.amount, 0);
   const prevTotal = data.prev.filter(isCounted).reduce((a, e) => a + e.amount, 0);
   const diff = total - prevTotal;
@@ -87,7 +88,10 @@ export function InvoiceHome() {
             比上月 {diff > 0 ? '多' : '少'} {money(Math.abs(diff))}（上月 {money(prevTotal)}）
           </span>
         )}
-        <span className="muted small">{counted.length} 張發票</span>
+        <span className="muted small">
+          {counted.length} 張發票
+          {reimb.length > 0 && `・另有報帳 ${reimb.length} 張 ${money(reimb.reduce((a, e) => a + e.amount, 0))} 不計入`}
+        </span>
       </section>
 
       <div className="action-row">
@@ -135,7 +139,7 @@ export function InvoiceHome() {
                         <strong>{shortMerchant(e.merchant)}</strong>
                         <small>
                           <em className="tag cat">{e.category}</em>
-                          {!isCounted(e) && <em className="tag">{e.status}</em>}
+                          {!isCounted(e) && <em className="tag">{e.reimbursed ? '報帳' : e.status}</em>}
                           {e.items.length ? ` ${e.items[0].name}${e.items.length > 1 ? ` 等 ${e.items.length} 項` : ''}` : e.note ? ` ${e.note}` : ''}
                         </small>
                       </span>
