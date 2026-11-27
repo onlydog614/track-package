@@ -16,6 +16,8 @@ export interface ParseResult {
   skippedLines: number;
   /** 日期無法辨識而略過的發票數 */
   badDates: number;
+  /** mof：財政部 M/D 格式；items：一行一品項（發票存摺匯出，會排除打統編的發票） */
+  format: 'mof' | 'items';
 }
 
 /** 讀檔：先試 UTF-8，若出現大量亂碼改用 Big5 */
@@ -91,7 +93,7 @@ export function parseInvoiceCsv(text: string): ParseResult {
   }
   const all = [...map.values()].filter((i) => i.merchant);
   const invoices = all.filter((i) => i.date);
-  return { invoices, skippedLines, badDates: all.length - invoices.length };
+  return { invoices, skippedLines, badDates: all.length - invoices.length, format: 'mof' };
 }
 
 /** 拆一行 CSV（支援雙引號包住含逗號的欄位） */
@@ -174,7 +176,7 @@ function parseItemRowCsv(text: string): ParseResult {
     .filter((i) => i.merchant)
     .map(({ hasTotal, ...i }) => ({ ...i, amount: hasTotal ? i.amount : Math.round(i.items.reduce((a, x) => a + x.subtotal, 0)) }));
   const invoices = all.filter((i) => i.date);
-  return { invoices, skippedLines, badDates: all.length - invoices.length };
+  return { invoices, skippedLines, badDates: all.length - invoices.length, format: 'items' };
 }
 
 /** 作廢、折讓類狀態，或標記為報帳的，不計入花費 */

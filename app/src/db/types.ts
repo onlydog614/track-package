@@ -85,6 +85,10 @@ export interface Expense {
   status: string;
   /** 報帳等不算自己的花費（例如打統編的公司發票） */
   reimbursed?: boolean;
+  /** 出現在發票存摺匯出檔中（該檔會排除打統編的發票，用來找出可能的報帳發票） */
+  seenInItems?: boolean;
+  /** 使用者已確認「不是報帳」 */
+  reimbReviewed?: boolean;
   items: InvoiceItem[];
   category: string;
   source: 'csv' | 'manual';

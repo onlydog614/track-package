@@ -96,3 +96,20 @@ describe('報帳', () => {
     expect(isCounted(again)).toBe(false);
   });
 });
+
+describe('可能是報帳的發票', () => {
+  it('只在財政部檔、不在發票存摺檔的發票列為候選；可確認或排除', async () => {
+    const text = readFileSync(new URL('./fixtures/sample-invoices.csv', import.meta.url), 'utf8');
+    const mof = parseInvoiceCsv(text).invoices;
+    await repo.importInvoices(mof, 'mof');
+    // 沒有發票存摺檔時不提示
+    expect(repo.reimbursementCandidates(await repo.listExpenses('2026-10'))).toHaveLength(0);
+    // 發票存摺檔只有 10/10 停車那張
+    await repo.importInvoices(mof.filter((i) => i.invoiceNo === 'AA00000005'), 'items');
+    const c = repo.reimbursementCandidates(await repo.listExpenses('2026-10'));
+    expect(c.map((e) => e.invoiceNo)).toEqual(['AA00000004']); // 作廢的 AA00000006 不列
+    await repo.setReimbursed(c[0].id, true);
+    expect(repo.reimbursementCandidates(await repo.listExpenses('2026-10'))).toHaveLength(0);
+    expect((await repo.listExpenses('2026-10')).find((e) => e.invoiceNo === 'AA00000004')!.reimbursed).toBe(true);
+  });
+});

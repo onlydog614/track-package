@@ -11,6 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(here, 'out');
 mkdirSync(out, { recursive: true });
 const fixture = path.join(here, '..', 'test', 'fixtures', 'sample-invoices.csv');
+const fixtureItems = path.join(here, '..', 'test', 'fixtures', 'sample-invoices-items.csv');
 
 let server;
 let BASE = process.env.BASE_URL;
@@ -298,6 +299,16 @@ await check('發票：點分類篩選', async () => {
   const rows = await page.locator('.list .row').count();
   if (rows !== 1) throw new Error('篩選後應只剩 1 筆，實際 ' + rows);
   await page.locator('.bar', { hasText: '交通-加油儲值' }).click();
+});
+
+await check('發票：匯入發票存摺檔後，提示可能是報帳的發票', async () => {
+  await page.locator('input[type=file]').first().setInputFiles(fixtureItems);
+  await toast('新增 4 張');
+  await expectText('可能是報帳的發票（1 張）');
+  await page.locator('.cand', { hasText: '全國專業開發管理' }).getByRole('button', { name: '不是' }).click();
+  await toast('已確認不是報帳');
+  if (await page.getByText('可能是報帳的發票').count()) throw new Error('提示沒有消失');
+  await shot('reimb-candidates');
 });
 
 await check('發票：手動記一筆（本月）', async () => {

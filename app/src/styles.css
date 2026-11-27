@@ -521,3 +521,10 @@ details[open] > *:not(summary) { margin-top: 8px; }
   .item-sub { grid-template-columns: 1fr; }
   .stat strong { font-size: 22px; }
 }
+
+.card.notice { background: var(--warn-soft); box-shadow: none; }
+.card.notice .list.compact li { border-bottom: 1px solid var(--line); }
+.cand { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
+.cand .row-main strong { white-space: normal; }
+.cand-actions { display: flex; gap: 6px; flex: none; }
+.cand-actions .btn { padding-inline: 12px; }

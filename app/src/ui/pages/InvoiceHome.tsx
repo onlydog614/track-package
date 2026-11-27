@@ -32,12 +32,12 @@ export function InvoiceHome() {
     if (!file) return;
     try {
       const text = decodeCsv(await file.arrayBuffer());
-      const { invoices, badDates } = parseInvoiceCsv(text);
+      const { invoices, badDates, format } = parseInvoiceCsv(text);
       if (!invoices.length) {
         toast('檔案裡找不到發票資料，請確認是財政部消費明細 CSV');
         return;
       }
-      const r = await repo.importInvoices(invoices);
+      const r = await repo.importInvoices(invoices, format);
       const latest = invoices.map((i) => i.date).sort().pop()!;
       setMonth(latest.slice(0, 7));
       setCat(undefined);
@@ -65,6 +65,12 @@ export function InvoiceHome() {
 
   const counted = data.cur.filter(isCounted);
   const reimb = data.cur.filter((e) => e.reimbursed);
+  const candidates = repo.reimbursementCandidates(data.cur);
+  const mark = async (id: string, yes: boolean) => {
+    await repo.setReimbursed(id, yes);
+    bump();
+    toast(yes ? '已標記報帳，不算進花費' : '已確認不是報帳');
+  };
   const total = counted.reduce((a, e) => a + e.amount, 0);
   const prevTotal = data.prev.filter(isCounted).reduce((a, e) => a + e.amount, 0);
   const diff = total - prevTotal;
@@ -93,6 +99,27 @@ export function InvoiceHome() {
           {reimb.length > 0 && `・另有報帳 ${reimb.length} 張 ${money(reimb.reduce((a, e) => a + e.amount, 0))} 不計入`}
         </span>
       </section>
+
+      {candidates.length > 0 && (
+        <section className="card notice">
+          <h2>可能是報帳的發票（{candidates.length} 張）</h2>
+          <p className="muted small">這些發票只出現在財政部的檔案、不在發票存摺匯出裡。發票存摺會排除打統編的發票，所以可能是報帳用的。</p>
+          <ul className="list compact">
+            {candidates.map((e) => (
+              <li key={e.id} className="cand">
+                <span className="row-main">
+                  <strong>{shortMerchant(e.merchant)} {money(e.amount)}</strong>
+                  <small>{fmtDate(e.date)}{e.items[0] ? ` · ${e.items[0].name}` : ''}</small>
+                </span>
+                <span className="cand-actions">
+                  <button className="btn small primary" onClick={() => mark(e.id, true)}>是報帳</button>
+                  <button className="btn small" onClick={() => mark(e.id, false)}>不是</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="action-row">
         {importBtn}

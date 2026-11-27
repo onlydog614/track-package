@@ -153,7 +153,8 @@ export interface ImportResult {
 }
 
 /** 匯入發票：以發票號碼去重；已存在的只更新狀態、金額與明細，保留使用者改過的分類與備註 */
-export async function importInvoices(invoices: ParsedInvoice[]): Promise<ImportResult> {
+export async function importInvoices(invoices: ParsedInvoice[], format: 'mof' | 'items' = 'mof'): Promise<ImportResult> {
+  const seen = format === 'items' ? { seenInItems: true } : {};
   const rules = await listRules();
   const res: ImportResult = { added: 0, updated: 0, skipped: 0 };
   await db.transaction('rw', db.expenses, async () => {
@@ -166,10 +167,14 @@ export async function importInvoices(invoices: ParsedInvoice[]): Promise<ImportR
       if (existing) {
         const changed =
           existing.status !== inv.status || existing.amount !== inv.amount || existing.items.length !== inv.items.length;
-        if (changed) {
-          await db.expenses.put({ ...existing, status: inv.status, amount: inv.amount, items: inv.items });
+        // 財政部檔資料較完整（有載具、狀態），已存在時只補標記，不用發票存摺的內容覆蓋
+        if (changed && format === 'mof') {
+          await db.expenses.put({ ...existing, status: inv.status, amount: inv.amount, items: inv.items, ...seen });
           res.updated++;
-        } else res.skipped++;
+        } else {
+          if (format === 'items' && !existing.seenInItems) await db.expenses.put({ ...existing, seenInItems: true });
+          res.skipped++;
+        }
         continue;
       }
       await db.expenses.add({
@@ -184,11 +189,28 @@ export async function importInvoices(invoices: ParsedInvoice[]): Promise<ImportR
         items: inv.items,
         category: categorize(inv.merchant, inv.items, rules),
         source: 'csv',
+        ...seen,
       });
       res.added++;
     }
   });
   return res;
+}
+
+/**
+ * 可能是報帳（打統編）的發票：該月有匯入發票存摺檔，但這張只出現在財政部檔。
+ * 發票存摺匯出會排除打統編的發票，所以「只在財政部檔」的就是候選。
+ */
+export function reimbursementCandidates(monthExpenses: Expense[]): Expense[] {
+  if (!monthExpenses.some((e) => e.seenInItems)) return [];
+  return monthExpenses.filter(
+    (e) => e.source === 'csv' && !e.seenInItems && !e.reimbursed && !e.reimbReviewed && !/作廢|註銷|折讓|退貨/.test(e.status),
+  );
+}
+
+export async function setReimbursed(id: string, reimbursed: boolean) {
+  const e = await db.expenses.get(id);
+  if (e) await db.expenses.put({ ...e, reimbursed: reimbursed || undefined, reimbReviewed: true });
 }
 
 // ---------- 分類規則 ----------

@@ -88,6 +88,8 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | sellerTaxId | string? | 商店統編 |
 | status | string | 開立 / 作廢 / 折讓 |
 | reimbursed | boolean? | 報帳（打統編等），不計入月花費；重新匯入會保留 |
+| seenInItems | boolean? | 出現在發票存摺匯出檔；該月有此標記、但某張發票沒有 → 列為「可能是報帳」 |
+| reimbReviewed | boolean? | 使用者已確認過（是/不是報帳），不再提示 |
 | items | {name, subtotal}[] | 發票明細；僅供查詢，金額以 amount 為準 |
 | categoryId | string | |
 | source | `csv` \| `manual` \| `qr` | |
