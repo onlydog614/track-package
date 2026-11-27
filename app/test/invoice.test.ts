@@ -65,3 +65,24 @@ describe('日期格式與數字輸入', () => {
     expect(categorize('台灣中油', [{ name: '油品等(加值)', subtotal: 2857 }], [{ id: '1', keyword: '中油', category: '日用' }])).toBe('交通-加油儲值');
   });
 });
+
+describe('一行一品項格式（發票存摺匯出）', () => {
+  const t = readFileSync(new URL('./fixtures/sample-invoices-items.csv', import.meta.url), 'utf8');
+  const { invoices, badDates } = parseInvoiceCsv(t);
+  it('依發票號碼合併品項，總計取第一行', () => {
+    expect(badDates).toBe(0);
+    expect(invoices).toHaveLength(4);
+    const a = invoices.find((i) => i.invoiceNo === 'BB00000001')!;
+    expect(a).toMatchObject({ date: '2026-10-01', amount: 35, status: '開立' });
+    expect(a.items).toHaveLength(3);
+    expect(invoices.find((i) => i.invoiceNo === 'BB00000004')!.amount).toBe(3000);
+  });
+  it('引號內含逗號的品項', () => {
+    expect(invoices.find((i) => i.invoiceNo === 'BB00000003')!.items[0].name).toBe('Q.TEA-微冰,無糖');
+  });
+  it('分類', () => {
+    const cat = (no: string) => { const i = invoices.find((x) => x.invoiceNo === no)!; return categorize(i.merchant, i.items); };
+    expect(cat('BB00000002')).toBe('交通-加油');
+    expect(cat('BB00000004')).toBe('交通-加油儲值');
+  });
+});

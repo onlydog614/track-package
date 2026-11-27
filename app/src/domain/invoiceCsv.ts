@@ -49,10 +49,13 @@ export function toDate(raw: string): string {
  * 解析財政部「消費明細」格式：
  *   M|載具名稱|載具號碼|發票日期|商店統編|商店店名|發票號碼|總金額|發票狀態|
  *   D|發票號碼|小計|品項名稱|
- * 也容忍逗號分隔（若沒有 | ）
+ * 也容忍逗號分隔（若沒有 | ）；第一行是中文表頭的逗號 CSV 改用 parseItemRowCsv
  */
 export function parseInvoiceCsv(text: string): ParseResult {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  const clean = text.replace(/^\uFEFF/, '');
+  const firstLine = clean.split(/\r?\n/).find((l) => l.trim()) ?? '';
+  if (/發票號碼/.test(firstLine) && !/^表頭/.test(firstLine) && !firstLine.includes('|')) return parseItemRowCsv(clean);
+  const lines = clean.split(/\r?\n/);
   const map = new Map<string, ParsedInvoice>();
   let skippedLines = 0;
   for (const raw of lines) {
@@ -87,6 +90,89 @@ export function parseInvoiceCsv(text: string): ParseResult {
     }
   }
   const all = [...map.values()].filter((i) => i.merchant);
+  const invoices = all.filter((i) => i.date);
+  return { invoices, skippedLines, badDates: all.length - invoices.length };
+}
+
+/** 拆一行 CSV（支援雙引號包住含逗號的欄位） */
+export function splitCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let q = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (c === '"') q = false;
+      else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      out.push(cur);
+      cur = '';
+    } else cur += c;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim());
+}
+
+/**
+ * 解析「一行一個品項」的匯出格式（例如發票存摺匯出）：
+ *   消費時間,發票號碼,店家名稱,賣方統編,消費品項,單價,個數,小計,總計,備註
+ * 「總計」只出現在每張發票的第一行；沒有總計時用小計加總。欄位依表頭名稱對應。
+ */
+function parseItemRowCsv(text: string): ParseResult {
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  const head = splitCsvLine(lines[0]);
+  const col = (...names: string[]) => head.findIndex((h) => names.some((n) => h.includes(n)));
+  const c = {
+    date: col('消費時間', '發票日期', '日期'),
+    no: col('發票號碼'),
+    merchant: col('店家名稱', '商店店名', '店名'),
+    taxId: col('賣方統編', '商店統編', '統編'),
+    item: col('消費品項', '品項名稱', '品名'),
+    subtotal: col('小計'),
+    total: col('總計', '總金額'),
+    carrier: col('載具名稱', '載具'),
+    status: col('發票狀態', '狀態'),
+  };
+  const map = new Map<string, ParsedInvoice & { hasTotal: boolean }>();
+  let skippedLines = 0;
+  for (const line of lines.slice(1)) {
+    const f = splitCsvLine(line);
+    const no = c.no >= 0 ? f[c.no] : '';
+    if (!no) {
+      skippedLines++;
+      continue;
+    }
+    let inv = map.get(no);
+    if (!inv) {
+      inv = {
+        date: toDate(f[c.date] ?? ''),
+        invoiceNo: no,
+        merchant: f[c.merchant] ?? '',
+        sellerTaxId: c.taxId >= 0 ? f[c.taxId] : '',
+        carrier: c.carrier >= 0 ? f[c.carrier] : '',
+        status: (c.status >= 0 && f[c.status]) || '開立',
+        amount: 0,
+        items: [],
+        hasTotal: false,
+      };
+      map.set(no, inv);
+    }
+    const total = c.total >= 0 ? f[c.total] : '';
+    if (total !== '' && total !== undefined && !inv.hasTotal) {
+      inv.amount = Math.round(Number(total) || 0);
+      inv.hasTotal = true;
+    }
+    const name = c.item >= 0 ? f[c.item] : '';
+    const sub = c.subtotal >= 0 ? Number(f[c.subtotal]) || 0 : 0;
+    if (name) inv.items.push({ name, subtotal: sub });
+  }
+  const all = [...map.values()]
+    .filter((i) => i.merchant)
+    .map(({ hasTotal, ...i }) => ({ ...i, amount: hasTotal ? i.amount : Math.round(i.items.reduce((a, x) => a + x.subtotal, 0)) }));
   const invoices = all.filter((i) => i.date);
   return { invoices, skippedLines, badDates: all.length - invoices.length };
 }

@@ -3,3 +3,4 @@ data/
 !docs/**/*.csv
 node_modules/
 dist/
+!app/test/fixtures/*.csv
