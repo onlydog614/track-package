@@ -3,6 +3,8 @@
 ```
 Vehicle 1 ──< FuelLog
         1 ──< ServiceRecord 1 ──< ServiceItem
+        1 ──< VehicleExpense
+        1 ──< Reminder
 
 Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料連結
 ```
@@ -37,7 +39,8 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | id, vehicleId | string | |
 | date | datetime | 日期＋時間 |
 | odometer | number | 公里 |
-| shop | string | 店家（現用 App 稱「標題」，如「鑫源」） |
+| title | string? | 做了什麼，如「基本保養」「鼓風機更換」 |
+| shop | string? | 店家，如「鑫源」（列表優先顯示 title，沒有則 shop） |
 | total | number | 預設 = 品項金額加總，可手改 |
 | payment | string? | 現金 / 信用卡 / 轉帳 |
 | photos | blob[] | 工單照片 |
@@ -51,6 +54,23 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | spec | string? | 品牌或規格，如「正廠」「Bosch」「5W-30」 |
 | price | number | **該行金額**（現用 App 只記一行一個金額） |
 | qty | number? | 選填，預設 1；有填才算單價 = price ÷ qty |
+
+## VehicleExpense 其他車輛費用
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| id, vehicleId | string | |
+| date | date | |
+| type | `insurance` \| `tax` \| `parking` \| `wash` \| `other` | 保險、稅金、停車、洗車、其他 |
+| amount | number | |
+| note | string? | |
+
+## Reminder 提醒
+| 欄位 | 型別 | 說明 |
+|---|---|---|
+| id, vehicleId | string | |
+| type | `insurance` \| `inspection` \| `service` \| `custom` | 保險、驗車、保養、自訂 |
+| dueDate | date? | 到期日 → 顯示「剩 N 天 / 逾期」 |
+| dueOdometer | number? | 到期里程（保養用） |
 
 ## Expense 消費
 | 欄位 | 型別 | 說明 |
@@ -73,6 +93,10 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
   `km/L = (本次加滿里程 − 上次加滿里程) ÷ (期間所有加油公升數總和，含本次、不含上次)`
 - **每公里油費** = 期間油費總和 ÷ 期間里程
 - **加油週期** = 相鄰兩筆的天數差、里程差
+- **加油量**（某期間）= 該期間 FuelLog.liters 總和（實際加進去的）
+- **用油量**（某期間）= 該期間行駛里程 ÷ 該期間平均油耗（實際消耗的）
+- **每月最佳/最差/平均油耗** = 該月各段滿油區間油耗的最大/最小/加權平均（平均 = 總里程 ÷ 總公升）
+- **目前里程** = max(最新紀錄里程, 手動輸入里程)
 - **發票月花費** = 該月 Expense（狀態「開立」）總和
-- **汽機車月費用** = 該月 FuelLog.total + ServiceRecord.total（各車分開、可合計）
+- **汽機車月費用** = 該月 FuelLog.total + ServiceRecord.total + VehicleExpense.amount（各車分開、可合計）
 - 兩者**不相加**：加油/保養若有開發票，會同時出現在兩本帳，這是刻意設計

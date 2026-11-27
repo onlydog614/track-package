@@ -9,7 +9,8 @@ docs/
 │   ├── 01-existing-apps.md         現用 4 個 App 功能拆解與取捨
 │   ├── 02-invoice-data-sources.md  電子發票資料怎麼進來
 │   ├── 03-tech-stack.md            網頁 → iOS 技術路線
-│   └── 04-invoice-csv-format.md    財政部消費明細 CSV 實際格式
+│   ├── 04-invoice-csv-format.md    財政部消費明細 CSV 實際格式
+│   └── 05-current-car-app-screens.md 現用汽車 App 畫面分析
 ├── product/                      產品：要做什麼（會隨開發更新）
 │   ├── requirements.md             需求與 MVP 範圍
 │   ├── data-model.md               資料結構與計算公式
