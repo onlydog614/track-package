@@ -21,7 +21,7 @@ export interface ParseResult {
 /** 讀檔：先試 UTF-8，若出現大量亂碼改用 Big5 */
 export function decodeCsv(buf: ArrayBuffer): string {
   const utf8 = new TextDecoder('utf-8').decode(buf);
-  if (!utf8.includes('�')) return utf8;
+  if (!/\uFFFD/.test(utf8)) return utf8;
   try {
     return new TextDecoder('big5').decode(buf);
   } catch {
