@@ -1,0 +1,97 @@
+export type VehicleType = 'car' | 'scooter';
+export type FuelType = '92' | '95' | '98' | 'diesel' | 'ev';
+
+export interface Vehicle {
+  id: string;
+  name: string;
+  type: VehicleType;
+  brand?: string;
+  model?: string;
+  plate?: string;
+  vin?: string;
+  fuelType: FuelType;
+  manualOdometer?: number;
+  insuranceDue?: string; // YYYY-MM-DD
+  inspectionDue?: string;
+  serviceDueDate?: string;
+  serviceDueOdometer?: number;
+  note?: string;
+  createdAt: number;
+}
+
+export interface FuelLog {
+  id: string;
+  vehicleId: string;
+  date: string; // YYYY-MM-DD
+  odometer: number;
+  liters: number;
+  pricePerLiter: number;
+  total: number;
+  isFull: boolean;
+  station?: string;
+  payment?: string;
+  note?: string;
+}
+
+export type ServiceItemKind = 'part' | 'fluid' | 'labor' | 'other';
+
+export interface ServiceItem {
+  name: string;
+  kind: ServiceItemKind;
+  spec?: string;
+  price: number;
+  qty?: number;
+}
+
+export interface ServiceRecord {
+  id: string;
+  vehicleId: string;
+  date: string;
+  time?: string; // HH:mm
+  odometer: number;
+  title?: string;
+  shop?: string;
+  total: number;
+  payment?: string;
+  items: ServiceItem[];
+  photos: string[]; // data URL（已縮圖）
+  note?: string;
+}
+
+export type VehicleExpenseType = 'insurance' | 'tax' | 'parking' | 'wash' | 'other';
+
+export interface VehicleExpense {
+  id: string;
+  vehicleId: string;
+  date: string;
+  type: VehicleExpenseType;
+  amount: number;
+  note?: string;
+}
+
+export interface InvoiceItem {
+  name: string;
+  subtotal: number;
+}
+
+export interface Expense {
+  id: string;
+  date: string;
+  amount: number;
+  merchant: string;
+  invoiceNo?: string;
+  carrier?: string;
+  sellerTaxId?: string;
+  status: string;
+  items: InvoiceItem[];
+  category: string;
+  source: 'csv' | 'manual';
+  note?: string;
+}
+
+/** 使用者自訂：店家名稱包含 keyword → 分類 */
+export interface CategoryRule {
+  id: string;
+  keyword: string;
+  category: string;
+}

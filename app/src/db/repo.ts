@@ -1,0 +1,241 @@
+/**
+ * Repository 層：UI 只透過這裡存取資料（見 docs/decisions/0001）。
+ * 之後打包 iOS 要換儲存方式時，只需改這個檔案。
+ */
+import { AppDB } from './schema';
+import type {
+  CategoryRule,
+  Expense,
+  FuelLog,
+  ServiceRecord,
+  Vehicle,
+  VehicleExpense,
+} from './types';
+import { categorize } from '../domain/categorize';
+import type { ParsedInvoice } from '../domain/invoiceCsv';
+
+export let db = new AppDB();
+
+/** 測試用：換一個獨立資料庫 */
+export function useDatabase(name: string) {
+  db = new AppDB(name);
+  return db;
+}
+
+export const uid = () =>
+  (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+
+// ---------- 車輛 ----------
+export async function listVehicles(): Promise<Vehicle[]> {
+  return db.vehicles.orderBy('createdAt').toArray();
+}
+export async function getVehicle(id: string) {
+  return db.vehicles.get(id);
+}
+export async function saveVehicle(v: Omit<Vehicle, 'id' | 'createdAt'> & Partial<Pick<Vehicle, 'id' | 'createdAt'>>) {
+  const full: Vehicle = { ...v, id: v.id ?? uid(), createdAt: v.createdAt ?? Date.now() } as Vehicle;
+  await db.vehicles.put(full);
+  return full;
+}
+export async function deleteVehicle(id: string) {
+  await db.transaction('rw', [db.vehicles, db.fuelLogs, db.services, db.vehicleExpenses], async () => {
+    await db.fuelLogs.where('vehicleId').equals(id).delete();
+    await db.services.where('vehicleId').equals(id).delete();
+    await db.vehicleExpenses.where('vehicleId').equals(id).delete();
+    await db.vehicles.delete(id);
+  });
+}
+
+// ---------- 加油 ----------
+export async function listFuel(vehicleId: string) {
+  return db.fuelLogs.where('vehicleId').equals(vehicleId).toArray();
+}
+export async function saveFuel(f: Omit<FuelLog, 'id'> & { id?: string }) {
+  const full = { ...f, id: f.id ?? uid() } as FuelLog;
+  await db.fuelLogs.put(full);
+  return full;
+}
+export async function deleteFuel(id: string) {
+  await db.fuelLogs.delete(id);
+}
+
+// ---------- 保養 ----------
+export async function listServices(vehicleId: string) {
+  return db.services.where('vehicleId').equals(vehicleId).toArray();
+}
+export async function getService(id: string) {
+  return db.services.get(id);
+}
+export async function saveService(s: Omit<ServiceRecord, 'id'> & { id?: string }) {
+  const full = { ...s, id: s.id ?? uid() } as ServiceRecord;
+  await db.services.put(full);
+  return full;
+}
+export async function deleteService(id: string) {
+  await db.services.delete(id);
+}
+
+/** 所有車輛中出現過的品項名稱（自動完成用） */
+export async function knownItemNames(): Promise<string[]> {
+  const all = await db.services.toArray();
+  const set = new Set<string>();
+  all.forEach((s) => s.items.forEach((i) => i.name && set.add(i.name)));
+  return [...set];
+}
+
+/** 某品項的歷史價格（新到舊） */
+export async function itemPriceHistory(name: string, vehicleId?: string) {
+  const all = vehicleId ? await listServices(vehicleId) : await db.services.toArray();
+  return all
+    .flatMap((s) =>
+      s.items
+        .filter((i) => i.name === name)
+        .map((i) => ({ date: s.date, shop: s.shop || s.title || '', spec: i.spec, price: i.price, odometer: s.odometer })),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// ---------- 其他車輛費用 ----------
+export async function listVehicleExpenses(vehicleId: string) {
+  return db.vehicleExpenses.where('vehicleId').equals(vehicleId).toArray();
+}
+export async function saveVehicleExpense(e: Omit<VehicleExpense, 'id'> & { id?: string }) {
+  const full = { ...e, id: e.id ?? uid() } as VehicleExpense;
+  await db.vehicleExpenses.put(full);
+  return full;
+}
+export async function deleteVehicleExpense(id: string) {
+  await db.vehicleExpenses.delete(id);
+}
+
+/** 目前里程：所有紀錄的最大里程與手動輸入取大者 */
+export async function currentOdometer(v: Vehicle): Promise<number> {
+  const [fuel, svc] = await Promise.all([listFuel(v.id), listServices(v.id)]);
+  return Math.max(v.manualOdometer ?? 0, ...fuel.map((f) => f.odometer), ...svc.map((s) => s.odometer), 0);
+}
+
+// ---------- 發票 ----------
+export async function listExpenses(month?: string) {
+  if (!month) return db.expenses.orderBy('date').reverse().toArray();
+  return db.expenses
+    .where('date')
+    .between(`${month}-01`, `${month}-31￿`, true, true)
+    .reverse()
+    .toArray();
+}
+export async function expenseMonths(): Promise<string[]> {
+  const keys = (await db.expenses.orderBy('date').uniqueKeys()) as string[];
+  return [...new Set(keys.map((k) => k.slice(0, 7)))].sort().reverse();
+}
+export async function saveExpense(e: Omit<Expense, 'id'> & { id?: string }) {
+  const full = { ...e, id: e.id ?? uid() } as Expense;
+  await db.expenses.put(full);
+  return full;
+}
+export async function deleteExpense(id: string) {
+  await db.expenses.delete(id);
+}
+
+export interface ImportResult {
+  added: number;
+  updated: number;
+  skipped: number;
+}
+
+/** 匯入發票：以發票號碼去重；已存在的只更新狀態、金額與明細，保留使用者改過的分類與備註 */
+export async function importInvoices(invoices: ParsedInvoice[]): Promise<ImportResult> {
+  const rules = await listRules();
+  const res: ImportResult = { added: 0, updated: 0, skipped: 0 };
+  await db.transaction('rw', db.expenses, async () => {
+    for (const inv of invoices) {
+      if (!inv.invoiceNo) {
+        res.skipped++;
+        continue;
+      }
+      const existing = await db.expenses.where('invoiceNo').equals(inv.invoiceNo).first();
+      if (existing) {
+        const changed =
+          existing.status !== inv.status || existing.amount !== inv.amount || existing.items.length !== inv.items.length;
+        if (changed) {
+          await db.expenses.put({ ...existing, status: inv.status, amount: inv.amount, items: inv.items });
+          res.updated++;
+        } else res.skipped++;
+        continue;
+      }
+      await db.expenses.add({
+        id: uid(),
+        date: inv.date,
+        amount: inv.amount,
+        merchant: inv.merchant,
+        invoiceNo: inv.invoiceNo,
+        carrier: inv.carrier,
+        sellerTaxId: inv.sellerTaxId,
+        status: inv.status,
+        items: inv.items,
+        category: categorize(inv.merchant, inv.items, rules),
+        source: 'csv',
+      });
+      res.added++;
+    }
+  });
+  return res;
+}
+
+// ---------- 分類規則 ----------
+export async function listRules(): Promise<CategoryRule[]> {
+  return db.rules.toArray();
+}
+
+/** 設定某店家的分類，並套用到該店家所有發票 */
+export async function setMerchantCategory(keyword: string, category: string): Promise<number> {
+  const existing = await db.rules.where('keyword').equals(keyword).first();
+  await db.rules.put({ id: existing?.id ?? uid(), keyword, category });
+  const targets = await db.expenses.filter((e) => e.merchant.includes(keyword)).toArray();
+  await db.expenses.bulkPut(targets.map((e) => ({ ...e, category })));
+  return targets.length;
+}
+
+// ---------- 備份 ----------
+export interface Backup {
+  app: 'track-package';
+  version: 1;
+  exportedAt: string;
+  vehicles: Vehicle[];
+  fuelLogs: FuelLog[];
+  services: ServiceRecord[];
+  vehicleExpenses: VehicleExpense[];
+  expenses: Expense[];
+  rules: CategoryRule[];
+}
+
+export async function exportAll(): Promise<Backup> {
+  return {
+    app: 'track-package',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    vehicles: await db.vehicles.toArray(),
+    fuelLogs: await db.fuelLogs.toArray(),
+    services: await db.services.toArray(),
+    vehicleExpenses: await db.vehicleExpenses.toArray(),
+    expenses: await db.expenses.toArray(),
+    rules: await db.rules.toArray(),
+  };
+}
+
+export async function importAll(b: Backup) {
+  if (b?.app !== 'track-package') throw new Error('不是本工具的備份檔');
+  const tables = [db.vehicles, db.fuelLogs, db.services, db.vehicleExpenses, db.expenses, db.rules];
+  await db.transaction('rw', tables, async () => {
+    for (const t of tables) await t.clear();
+    await db.vehicles.bulkPut(b.vehicles ?? []);
+    await db.fuelLogs.bulkPut(b.fuelLogs ?? []);
+    await db.services.bulkPut(b.services ?? []);
+    await db.vehicleExpenses.bulkPut(b.vehicleExpenses ?? []);
+    await db.expenses.bulkPut(b.expenses ?? []);
+    await db.rules.bulkPut(b.rules ?? []);
+  });
+}
+
+export async function clearAll() {
+  await Promise.all([db.vehicles, db.fuelLogs, db.services, db.vehicleExpenses, db.expenses, db.rules].map((t) => t.clear()));
+}

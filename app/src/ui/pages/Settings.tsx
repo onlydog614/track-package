@@ -1,0 +1,128 @@
+import { useRef, useState } from 'react';
+import * as repo from '../../db/repo';
+import { num } from '../../domain/dates';
+import { useData, useStore } from '../store';
+
+export function Settings() {
+  const { push, bump, toast, confirm, setVehicleId } = useStore();
+  const vehicles = useData(repo.listVehicles);
+  const counts = useData(async () => {
+    const b = await repo.exportAll();
+    return { fuel: b.fuelLogs.length, svc: b.services.length, exp: b.expenses.length, other: b.vehicleExpenses.length };
+  });
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [backupText, setBackupText] = useState<string>();
+  const backupRef = useRef<HTMLTextAreaElement>(null);
+
+  const doExport = async () => {
+    const data = JSON.stringify(await repo.exportAll());
+    const name = `記帳本備份-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      const file = new File([data], name, { type: 'application/json' });
+      const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
+      if (nav.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: name });
+        toast('已分享備份檔');
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return;
+    }
+    setBackupText(data);
+  };
+
+  const copyBackup = async () => {
+    try {
+      await navigator.clipboard.writeText(backupText ?? '');
+      toast('已複製，可貼到備忘錄或傳給自己保存');
+    } catch {
+      backupRef.current?.select();
+      toast('請長按文字框選取全部後複製');
+    }
+  };
+
+  const [pasteText, setPasteText] = useState('');
+  const doImport = async (file?: File) => {
+    if (file) await restoreText(await file.text());
+  };
+  const restoreText = async (text: string) => {
+    try {
+      const b = JSON.parse(text);
+      if (!(await confirm('還原備份會「取代」目前所有資料，確定嗎？', { okText: '還原', danger: true }))) return;
+      await repo.importAll(b);
+      setVehicleId(null);
+      bump();
+      setPasteText('');
+      toast('已還原備份');
+    } catch (e) {
+      toast('還原失敗：' + (e as Error).message);
+    }
+  };
+
+  const doClear = async () => {
+    if (!(await confirm('清除所有資料？建議先匯出備份。', { okText: '全部清除', danger: true }))) return;
+    await repo.clearAll();
+    setVehicleId(null);
+    bump();
+    toast('已清除');
+  };
+
+  return (
+    <div className="screen">
+      <section className="card">
+        <div className="card-title">
+          <h2>車輛</h2>
+          <button className="btn small primary" onClick={() => push({ name: 'vehicleForm' })}>
+            ＋ 新增車輛
+          </button>
+        </div>
+        <ul className="list compact">
+          {vehicles?.map((v) => (
+            <li key={v.id}>
+              <button className="row" onClick={() => push({ name: 'vehicleForm', id: v.id })}>
+                <span className="row-icon" aria-hidden>{v.type === 'car' ? '🚗' : '🛵'}</span>
+                <span className="row-main">
+                  <strong>{v.name}</strong>
+                  <small>{[v.brand, v.model, v.plate].filter(Boolean).join(' · ') || (v.type === 'car' ? '汽車' : '機車')}</small>
+                </span>
+                <span className="row-amt">編輯 ›</span>
+              </button>
+            </li>
+          ))}
+          {!vehicles?.length && <li className="muted">尚未新增車輛</li>}
+        </ul>
+      </section>
+
+      <section className="card">
+        <h2>資料備份</h2>
+        <p className="muted small">
+          資料只存在這支手機的瀏覽器裡。建議每月匯出一次備份（存到「檔案」或傳到雲端）。
+          {counts && ` 目前：加油 ${num(counts.fuel)}、保養 ${num(counts.svc)}、其他費用 ${num(counts.other)}、發票 ${num(counts.exp)} 筆。`}
+        </p>
+        <div className="action-row">
+          <button className="btn primary" onClick={doExport}>⬆ 匯出備份</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { doImport(e.target.files?.[0]); e.target.value = ''; }} aria-label="選擇備份檔" />
+          <button className="btn" onClick={() => fileRef.current?.click()}>⬇ 還原備份</button>
+        </div>
+        {backupText && (
+          <>
+            <p className="muted small">備份內容如下，按「複製」後貼到備忘錄或傳給自己保存；還原時把內容存成 .json 檔，或直接貼上。</p>
+            <textarea ref={backupRef} id="backup-text" className="input mono" rows={5} readOnly value={backupText} onFocus={(e) => e.target.select()} />
+            <button className="btn" onClick={copyBackup}>📋 複製備份內容</button>
+          </>
+        )}
+        <details>
+          <summary className="link">用貼上的方式還原</summary>
+          <textarea id="restore-text" className="input mono" rows={4} placeholder="把備份內容貼在這裡" value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
+          <button className="btn" disabled={!pasteText.trim()} onClick={() => restoreText(pasteText)}>還原貼上的備份</button>
+        </details>
+      </section>
+
+      <section className="card">
+        <h2>其他</h2>
+        <button className="btn danger-outline" onClick={doClear}>清除所有資料</button>
+        <p className="muted small">生活記帳本 v0.1・發票與汽機車分開記帳</p>
+      </section>
+    </div>
+  );
+}

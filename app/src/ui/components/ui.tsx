@@ -1,0 +1,160 @@
+import { useState, type ReactNode } from 'react';
+import { useStore } from '../store';
+
+export function PageHeader({ title, right }: { title: string; right?: ReactNode }) {
+  const { pop } = useStore();
+  return (
+    <header className="page-header">
+      <button className="icon-btn" onClick={pop} aria-label="返回">
+        ‹
+      </button>
+      <h1>{title}</h1>
+      <div className="page-header-right">{right}</div>
+    </header>
+  );
+}
+
+export function Field({ label, hint, children, group }: { label: string; hint?: ReactNode; children: ReactNode; group?: boolean }) {
+  // 選項按鈕群組不能包在 <label> 裡，否則點標題會誤選第一個選項
+  if (group)
+    return (
+      <div className="field" role="group" aria-label={label}>
+        <span className="field-label">{label}</span>
+        {children}
+        {hint && <span className="field-hint">{hint}</span>}
+      </div>
+    );
+  return (
+    <label className="field">
+      <span className="field-label">{label}</span>
+      {children}
+      {hint && <span className="field-hint">{hint}</span>}
+    </label>
+  );
+}
+
+export function Chips<T extends string>({
+  options,
+  value,
+  onChange,
+  name,
+}: {
+  options: { value: T; label: string }[];
+  value: T | undefined;
+  onChange: (v: T) => void;
+  name?: string;
+}) {
+  return (
+    <div className="chips" role="radiogroup" aria-label={name}>
+      {options.map((o) => (
+        <button
+          type="button"
+          key={o.value}
+          role="radio"
+          aria-checked={value === o.value}
+          className={value === o.value ? 'chip on' : 'chip'}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 數字輸入：手機跳出數字鍵盤，空字串代表未填 */
+export function NumInput({
+  value,
+  onChange,
+  placeholder,
+  decimal = false,
+  ariaLabel,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  decimal?: boolean;
+  ariaLabel?: string;
+  autoFocus?: boolean;
+}) {
+  return (
+    <input
+      className="input"
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      value={value}
+      placeholder={placeholder}
+      aria-label={ariaLabel}
+      autoFocus={autoFocus}
+      onChange={(e) => {
+        const v = e.target.value.replace(/[^\d.]/g, '');
+        if (!decimal) onChange(v.replace(/\./g, ''));
+        else onChange(v.replace(/(\..*)\./g, '$1'));
+      }}
+    />
+  );
+}
+
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="toggle-row" onClick={() => onChange(!checked)}>
+      <span>{label}</span>
+      <span className={checked ? 'toggle on' : 'toggle'} />
+    </button>
+  );
+}
+
+export function SaveBar({ onSave, label = '儲存', disabled }: { onSave: () => void; label?: string; disabled?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="save-bar">
+      <button
+        className="btn primary big"
+        disabled={disabled || busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await onSave();
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {label}
+      </button>
+    </div>
+  );
+}
+
+export function Empty({ icon, text, action }: { icon: string; text: string; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <div className="empty-icon" aria-hidden>
+        {icon}
+      </div>
+      <p>{text}</p>
+      {action}
+    </div>
+  );
+}
+
+export function MonthPicker({ month, onChange, label }: { month: string; onChange: (m: string) => void; label: string }) {
+  const [y, m] = month.split('-').map(Number);
+  const shift = (d: number) => {
+    const dt = new Date(y, m - 1 + d, 1);
+    onChange(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`);
+  };
+  return (
+    <div className="month-picker">
+      <button className="icon-btn" onClick={() => shift(-1)} aria-label="上個月">
+        ‹
+      </button>
+      <span>{label}</span>
+      <button className="icon-btn" onClick={() => shift(1)} aria-label="下個月">
+        ›
+      </button>
+    </div>
+  );
+}
+
+export const toNum = (s: string) => (s.trim() === '' ? NaN : Number(s));
