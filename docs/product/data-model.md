@@ -14,6 +14,7 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | name | string | 暱稱，如「小白」 |
 | type | `car` \| `scooter` | 決定預設保養項目 |
 | plate | string? | 車牌 |
+| vin | string? | 車身號碼（現用 App 以 VIN 當車輛標題） |
 | fuelType | `92` \| `95` \| `98` \| `diesel` \| `ev` | |
 | initialOdometer | number | 開始記錄時的里程 |
 
@@ -34,20 +35,22 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | 欄位 | 型別 | 說明 |
 |---|---|---|
 | id, vehicleId | string | |
-| date | date | |
-| odometer | number | |
-| shop | string | 店家 |
-| total | number | |
+| date | datetime | 日期＋時間 |
+| odometer | number | 公里 |
+| shop | string | 店家（現用 App 稱「標題」，如「鑫源」） |
+| total | number | 預設 = 品項金額加總，可手改 |
+| payment | string? | 現金 / 信用卡 / 轉帳 |
 | photos | blob[] | 工單照片 |
 | note | string? | |
 
 ## ServiceItem 工單品項
 | 欄位 | 型別 | 說明 |
 |---|---|---|
-| name | string | 正規化名稱，如「機油」「齒輪油」「工資」 |
-| spec | string? | 規格，如「5W-30 1L」 |
-| qty | number | |
-| unitPrice | number | |
+| name | string | 固定名稱，如「機油」「機油芯」「工資」（清單見 usage/habits.md） |
+| kind | `part` \| `fluid` \| `labor` \| `other` | 零件 / 油液 / 工資 / 其他，決定圖示 |
+| spec | string? | 品牌或規格，如「正廠」「Bosch」「5W-30」 |
+| price | number | **該行金額**（現用 App 只記一行一個金額） |
+| qty | number? | 選填，預設 1；有填才算單價 = price ÷ qty |
 
 ## Expense 消費
 | 欄位 | 型別 | 說明 |
