@@ -1,0 +1,5 @@
+data/
+*.csv
+!docs/**/*.csv
+node_modules/
+dist/

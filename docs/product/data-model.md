@@ -28,7 +28,8 @@ Category 1 ──< Expense
 | total | number | 預設 = liters × pricePerLiter，可改 |
 | isFull | boolean | 是否加滿 |
 | station | string? | |
-| expenseId | string? | 連結的發票 |
+| payment | `invoice` \| `prepaid` \| `cash` | `prepaid`＝中油 Pay 等儲值付款，不另計花費 |
+| expenseId | string? | 連結的發票（payment=invoice 時） |
 
 ## ServiceRecord 保養工單
 | 欄位 | 型別 | 說明 |
@@ -58,6 +59,10 @@ Category 1 ──< Expense
 | amount | number | |
 | merchant | string | |
 | invoiceNo | string? | 發票號碼（去重用） |
+| carrier | string? | 載具名稱（手機條碼、全聯福利卡…） |
+| sellerTaxId | string? | 商店統編 |
+| status | string | 開立 / 作廢 / 折讓 |
+| items | {name, subtotal}[] | 發票明細；僅供查詢，金額以 amount 為準 |
 | categoryId | string | |
 | source | `csv` \| `manual` \| `qr` | |
 | linkedType / linkedId | ? | 連結到加油或工單 |
@@ -68,4 +73,4 @@ Category 1 ──< Expense
   `km/L = (本次加滿里程 − 上次加滿里程) ÷ (期間所有加油公升數總和，含本次、不含上次)`
 - **每公里油費** = 期間油費總和 ÷ 期間里程
 - **加油週期** = 相鄰兩筆的天數差、里程差
-- **月花費** = 該月 Expense 總和 + 未連結發票的 FuelLog/ServiceRecord 金額（已連結者只算 Expense 那筆）
+- **月花費** = 該月 Expense 總和 + 未連結發票的 FuelLog/ServiceRecord 金額（已連結者只算 Expense 那筆；`payment=prepaid` 的加油不計，儲值發票已計）
