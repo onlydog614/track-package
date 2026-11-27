@@ -16,7 +16,7 @@ export function Settings() {
 
   const doExport = async () => {
     const data = JSON.stringify(await repo.exportAll());
-    const name = `記帳本備份-${new Date().toISOString().slice(0, 10)}.json`;
+    const name = `lifebook-backup-${new Date().toISOString().slice(0, 10)}.json`;
     try {
       const file = new File([data], name, { type: 'application/json' });
       const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };

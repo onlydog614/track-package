@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
 
 export function PageHeader({ title, right }: { title: string; right?: ReactNode }) {
@@ -78,6 +78,7 @@ export function NumInput({
   ariaLabel?: string;
   autoFocus?: boolean;
 }) {
+  const blocked = useRef<string | null>(null);
   return (
     <input
       className="input"
@@ -86,7 +87,17 @@ export function NumInput({
       placeholder={placeholder}
       aria-label={ariaLabel}
       autoFocus={autoFocus}
-      onChange={(e) => onChange(cleanNumber(e.target.value, decimal))}
+      onChange={(e) => {
+        const next = cleanNumber(e.target.value, decimal);
+        // 整數欄：打了小數點後，後面再打的數字不要接到整數後面
+        if (!decimal) {
+          const hasDot = /[.．。]/.test(e.target.value);
+          if (hasDot) blocked.current = next;
+          else if (blocked.current !== null && next.length > blocked.current.length && next.startsWith(blocked.current)) return;
+          else blocked.current = null;
+        }
+        onChange(next);
+      }}
     />
   );
 }

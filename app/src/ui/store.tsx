@@ -63,6 +63,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const confirmRef = useRef<ConfirmReq | null>(null);
   confirmRef.current = confirmReq;
   const depth = useRef(0);
+  const pendingBack = useRef(0);
+  const confirmOpenedAt = useRef(0);
   const toastTimer = useRef<number>();
   // 內嵌在其他頁面（iframe）時不動瀏覽器歷史紀錄，避免影響外層頁面
   const historyOk = useRef((() => {
@@ -96,7 +98,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         confirmRef.current.resolve(false);
         setConfirmReq(null);
       }
-      depth.current = Math.max(0, depth.current - 1);
+      // 自己呼叫的 history.back() 已經先扣過 depth；使用者左滑/返回鍵才在這裡扣
+      if (pendingBack.current > 0) pendingBack.current--;
+      else depth.current = Math.max(0, depth.current - 1);
       setStack((s) => s.slice(0, -1));
       restoreScroll();
     };
@@ -120,15 +124,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const pop = useCallback(() => {
     // 已在主畫面就不再返回（避免離開 App）
     if (depth.current <= 0) return;
+    depth.current--; // 同步扣，連點兩下也不會多退一次
     if (historyOk.current) {
       try {
+        pendingBack.current++;
         history.back();
         return;
       } catch {
+        pendingBack.current--;
         historyOk.current = false;
       }
     }
-    depth.current--;
     setStack((s) => s.slice(0, -1));
     restoreScroll();
   }, []);
@@ -141,9 +147,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const confirm = useCallback(
     (message: string, opts?: { okText?: string; danger?: boolean }) =>
-      new Promise<boolean>((resolve) =>
-        setConfirmReq({ message, okText: opts?.okText ?? '確定', danger: opts?.danger ?? false, resolve }),
-      ),
+      new Promise<boolean>((resolve) => {
+        confirmOpenedAt.current = Date.now();
+        setConfirmReq({ message, okText: opts?.okText ?? '確定', danger: opts?.danger ?? false, resolve });
+      }),
     [],
   );
 
@@ -161,7 +168,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         </div>
       )}
       {confirmReq && (
-        <div className="modal-bg" onClick={() => closeConfirm(false)}>
+        <div className="modal-bg" onClick={() => Date.now() - confirmOpenedAt.current > 400 && closeConfirm(false)}>
           <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <p>{confirmReq.message}</p>
             <div className="modal-actions">

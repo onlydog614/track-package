@@ -340,6 +340,22 @@ await check('確認視窗開著時按返回：視窗關閉、不離開 App', asy
   if (!page.url().startsWith(BASE)) throw new Error('離開了 App：' + page.url());
 });
 
+await check('快速點兩下返回不會離開 App', async () => {
+  await page.getByRole('button', { name: '加油', exact: true }).click();
+  await page.getByRole('button', { name: '返回' }).dblclick();
+  await page.waitForTimeout(400);
+  if (!page.url().startsWith(BASE)) throw new Error('離開了 App：' + page.url());
+  await expectText('目前里程');
+});
+
+await check('整數欄逐字輸入小數不會放大', async () => {
+  await page.getByRole('button', { name: '加油', exact: true }).click();
+  await page.getByLabel('里程', { exact: true }).pressSequentially('78563.5');
+  const v = await page.getByLabel('里程', { exact: true }).inputValue();
+  if (v !== '78563') throw new Error('應為 78563，實際 ' + v);
+  await page.getByRole('button', { name: '返回' }).click();
+});
+
 await check('在其他月份手動記一筆，存完跳到該月', async () => {
   await page.getByRole('button', { name: '發票', exact: true }).click();
   await page.getByRole('button', { name: '上個月' }).click();
