@@ -60,3 +60,24 @@ describe('repository', () => {
     await expect(repo.importAll({} as never)).rejects.toThrow();
   });
 });
+
+describe('修正後行為', () => {
+  it('改分類只套用同店家原本同分類的發票', async () => {
+    const text = readFileSync(new URL('./fixtures/sample-invoices.csv', import.meta.url), 'utf8');
+    await repo.importInvoices(parseInvoiceCsv(text).invoices);
+    const n = await repo.setMerchantCategory('台灣中油', '日用', '餐飲');
+    expect(n).toBe(1);
+    const all = await repo.listExpenses();
+    expect(all.find((e) => e.invoiceNo === 'AA00000002')!.category).toBe('交通-加油儲值');
+    expect(all.find((e) => e.invoiceNo === 'AA00000003')!.category).toBe('日用');
+  });
+  it('備份驗證', () => {
+    expect(repo.validateBackup({ foo: 1 })).toMatch('不是');
+    expect(repo.validateBackup({ app: 'track-package' })).toMatch('不完整');
+  });
+  it('找出最大里程紀錄', async () => {
+    const car = await repo.saveVehicle({ name: 'A', type: 'car', fuelType: '95' });
+    await repo.saveFuel({ vehicleId: car.id, date: '2026-11-01', odometer: 785630, liters: 1, pricePerLiter: 1, total: 1, isFull: true });
+    expect(await repo.maxRecordOdometer(car.id)).toMatchObject({ odometer: 785630, kind: '加油' });
+  });
+});

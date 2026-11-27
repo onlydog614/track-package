@@ -86,11 +86,7 @@ export function NumInput({
       placeholder={placeholder}
       aria-label={ariaLabel}
       autoFocus={autoFocus}
-      onChange={(e) => {
-        const v = e.target.value.replace(/[^\d.]/g, '');
-        if (!decimal) onChange(v.replace(/\./g, ''));
-        else onChange(v.replace(/(\..*)\./g, '$1'));
-      }}
+      onChange={(e) => onChange(cleanNumber(e.target.value, decimal))}
     />
   );
 }
@@ -155,6 +151,17 @@ export function MonthPicker({ month, onChange, label }: { month: string; onChang
       </button>
     </div>
   );
+}
+
+/** 全形轉半形、去掉千分位與其他字元；整數欄位遇到小數點只取整數部分 */
+export function cleanNumber(raw: string, decimal: boolean): string {
+  let v = raw
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[．。]/g, '.')
+    .replace(/[^\d.]/g, '');
+  if (!decimal) return v.split('.')[0];
+  v = v.replace(/(\..*)\./g, '$1');
+  return v;
 }
 
 export const toNum = (s: string) => (s.trim() === '' ? NaN : Number(s));

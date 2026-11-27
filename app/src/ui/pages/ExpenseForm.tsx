@@ -14,7 +14,8 @@ export function ExpenseForm({ id }: { id?: string }) {
   const [merchant, setMerchant] = useState('');
   const [category, setCategory] = useState('餐飲');
   const [note, setNote] = useState('');
-  const [applyAll, setApplyAll] = useState(true);
+  const [applyAll, setApplyAll] = useState(false);
+  const [sameCount, setSameCount] = useState(0);
   const [loaded, setLoaded] = useState(!id);
 
   useEffect(() => {
@@ -28,6 +29,7 @@ export function ExpenseForm({ id }: { id?: string }) {
       setMerchant(x.merchant);
       setCategory(x.category);
       setNote(x.note ?? '');
+      if (x.source === 'csv') repo.sameMerchantExpenses(shortMerchant(x.merchant), x.category).then((a) => setSameCount(a.length));
       setLoaded(true);
     });
   }, [id]);
@@ -37,16 +39,19 @@ export function ExpenseForm({ id }: { id?: string }) {
 
   const save = async () => {
     const A = toNum(amount);
-    if (!Number.isFinite(A) || A <= 0) return toast('請輸入金額');
-    if (!merchant.trim()) return toast('請輸入店家或用途');
+    if (!isCsv) {
+      if (!Number.isFinite(A) || A <= 0) return toast('請輸入金額');
+      if (!merchant.trim()) return toast('請輸入店家或用途');
+    }
     if (isCsv && e && category !== e.category && applyAll) {
-      const n = await repo.setMerchantCategory(keyword, category);
+      const n = await repo.setMerchantCategory(keyword, category, e.category);
       await repo.saveExpense({ ...e, category, note: note.trim() || undefined });
       bump();
       toast(`已把「${keyword}」的 ${n} 張發票改成 ${category}，之後匯入也會套用`);
       pop();
       return;
     }
+    window.dispatchEvent(new CustomEvent('tp:month', { detail: date.slice(0, 7) }));
     await repo.saveExpense({
       ...(e ?? { status: '開立', items: [], source: 'manual' as const }),
       id,
@@ -114,7 +119,11 @@ export function ExpenseForm({ id }: { id?: string }) {
           <Chips name="分類" value={category} onChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
         </Field>
         {isCsv && e && category !== e.category && (
-          <Toggle checked={applyAll} onChange={setApplyAll} label={`「${keyword}」的發票都用這個分類`} />
+          <Toggle
+            checked={applyAll}
+            onChange={setApplyAll}
+            label={`「${keyword}」原本是「${e.category}」的 ${sameCount} 張發票都改，之後匯入也套用`}
+          />
         )}
         <Field label="備註（選填）">
           <input className="input" value={note} onChange={(ev) => setNote(ev.target.value)} />

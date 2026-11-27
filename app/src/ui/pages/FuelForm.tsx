@@ -66,7 +66,8 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const save = async () => {
     const O = toNum(odo), L = toNum(liters), P = toNum(price), T = toNum(total);
     if (!Number.isFinite(O)) return toast('請輸入里程');
-    if (!Number.isFinite(L) || L <= 0) return toast('請輸入公升數或金額');
+    if (!Number.isFinite(L) || L <= 0) return toast(Number.isFinite(T) ? '請再填單價或公升（填兩個才能算出第三個）' : '請輸入金額、單價、公升其中兩個');
+    if (!Number.isFinite(T) && !Number.isFinite(P)) return toast('請再填金額或單價');
     if (lastOdo && !id && O < lastOdo) {
       const ok = await confirm(`里程 ${num(O)} 比上次 ${num(lastOdo)} 少，確定要儲存嗎？`);
       if (!ok) return;
@@ -101,6 +102,11 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   };
 
   const distance = lastOdo && toNum(odo) > lastOdo ? toNum(odo) - lastOdo : null;
+  const odoHint = distance
+    ? `比上次多 ${num(distance)} km${distance > 1500 ? '，請確認沒有多打一位數' : ''}`
+    : lastOdo
+      ? `上次 ${num(lastOdo)}`
+      : undefined;
 
   if (!loaded) return null;
   return (
@@ -111,7 +117,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
           <Field label="日期">
             <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Field label="里程（公里）" hint={distance ? `比上次多 ${num(distance)} km` : lastOdo ? `上次 ${num(lastOdo)}` : undefined}>
+          <Field label="里程（公里）" hint={odoHint}>
             <NumInput value={odo} onChange={setOdo} placeholder={lastOdo ? String(lastOdo) : '目前里程'} ariaLabel="里程" autoFocus={!id} />
           </Field>
         </div>

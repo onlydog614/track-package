@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import { decodeCsv, isCounted, parseInvoiceCsv } from '../../domain/invoiceCsv';
 import { shortMerchant } from '../../domain/categorize';
@@ -12,6 +12,15 @@ export function InvoiceHome() {
   const [month, setMonth] = useState<string>();
   const [cat, setCat] = useState<string>();
   const fileRef = useRef<HTMLInputElement>(null);
+  // 手動記一筆後，跳到該筆所在月份
+  useEffect(() => {
+    const on = (ev: Event) => {
+      setMonth((ev as CustomEvent<string>).detail);
+      setCat(undefined);
+    };
+    window.addEventListener('tp:month', on);
+    return () => window.removeEventListener('tp:month', on);
+  }, []);
   const m = month ?? months?.[0] ?? thisMonth();
 
   const data = useData(async () => {
@@ -23,7 +32,7 @@ export function InvoiceHome() {
     if (!file) return;
     try {
       const text = decodeCsv(await file.arrayBuffer());
-      const { invoices } = parseInvoiceCsv(text);
+      const { invoices, badDates } = parseInvoiceCsv(text);
       if (!invoices.length) {
         toast('檔案裡找不到發票資料，請確認是財政部消費明細 CSV');
         return;
@@ -33,7 +42,11 @@ export function InvoiceHome() {
       setMonth(latest.slice(0, 7));
       setCat(undefined);
       bump();
-      toast(`匯入完成：新增 ${r.added} 張${r.updated ? `、更新 ${r.updated} 張` : ''}${r.skipped ? `、重複略過 ${r.skipped} 張` : ''}`);
+      toast(
+        `匯入完成：新增 ${r.added} 張${r.updated ? `、更新 ${r.updated} 張` : ''}${r.skipped ? `、重複略過 ${r.skipped} 張` : ''}${
+          badDates ? `；${badDates} 張日期無法辨識已略過` : ''
+        }`,
+      );
     } catch (e) {
       toast('匯入失敗：' + (e as Error).message);
     }
@@ -92,7 +105,7 @@ export function InvoiceHome() {
       ) : (
         <>
           <section className="card">
-            <h2>分類{cat && <button className="link" onClick={() => setCat(undefined)}>　顯示全部</button>}</h2>
+            <div className="card-title"><h2>分類</h2>{cat && <button className="link" onClick={() => setCat(undefined)}>顯示全部</button>}</div>
             <ul className="bars">
               {cats.map(([c, amt]) => (
                 <li key={c}>

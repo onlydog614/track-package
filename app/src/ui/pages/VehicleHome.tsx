@@ -35,7 +35,6 @@ export function VehicleHome() {
     );
 
   const v = vehicles.find((x) => x.id === vehicleId) ?? vehicles[0];
-  if (v.id !== vehicleId) setTimeout(() => setVehicleId(v.id));
 
   return (
     <div className="screen">
@@ -103,7 +102,7 @@ function Dashboard({ v }: { v: Vehicle }) {
   return (
     <section className="card dash">
       <div className="dash-top">
-        <div className="gauge" aria-label="上次油耗">
+        <div className={data.last ? 'gauge' : 'gauge empty'} aria-label="上次油耗">
           <strong>{data.last ?? '--'}</strong>
           <small>公里/公升</small>
           <span className="muted">上次油耗</span>

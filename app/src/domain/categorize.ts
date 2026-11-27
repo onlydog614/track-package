@@ -41,11 +41,12 @@ const MERCHANT_RULES: [RegExp, string][] = [
 ];
 
 export function categorize(merchant: string, items: InvoiceItem[], userRules: CategoryRule[] = []): string {
-  for (const r of userRules) {
-    if (r.keyword && merchant.includes(r.keyword)) return r.category;
-  }
+  // 品項規則最優先（加油、儲值、停車不會因店家規則被改掉）
   for (const [re, cat] of ITEM_RULES) {
     if (items.some((i) => re.test(i.name))) return cat;
+  }
+  for (const r of userRules) {
+    if (r.keyword && merchant.includes(r.keyword)) return r.category;
   }
   for (const [re, cat] of MERCHANT_RULES) {
     if (re.test(merchant)) return cat;

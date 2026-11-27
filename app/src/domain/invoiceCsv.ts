@@ -14,6 +14,8 @@ export interface ParsedInvoice {
 export interface ParseResult {
   invoices: ParsedInvoice[];
   skippedLines: number;
+  /** 日期無法辨識而略過的發票數 */
+  badDates: number;
 }
 
 /** 讀檔：先試 UTF-8，若出現大量亂碼改用 Big5 */
@@ -27,7 +29,21 @@ export function decodeCsv(buf: ArrayBuffer): string {
   }
 }
 
-const toDate = (s: string) => (/^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : s);
+/** 支援 20261109、2026/11/09、2026-11-9、民國 115/11/09、1151109；無法辨識回傳空字串 */
+export function toDate(raw: string): string {
+  const s = raw.trim();
+  let y: number, m: number, d: number;
+  let mt: RegExpMatchArray | null;
+  if ((mt = s.match(/^(\d{4})(\d{2})(\d{2})$/))) [y, m, d] = [+mt[1], +mt[2], +mt[3]];
+  else if ((mt = s.match(/^(\d{3})(\d{2})(\d{2})$/))) [y, m, d] = [+mt[1] + 1911, +mt[2], +mt[3]];
+  else if ((mt = s.match(/^(\d{2,4})[/.-](\d{1,2})[/.-](\d{1,2})/))) {
+    y = +mt[1];
+    if (y < 1000) y += 1911;
+    [m, d] = [+mt[2], +mt[3]];
+  } else return '';
+  if (m < 1 || m > 12 || d < 1 || d > 31) return '';
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 
 /**
  * 解析財政部「消費明細」格式：
@@ -70,8 +86,9 @@ export function parseInvoiceCsv(text: string): ParseResult {
       skippedLines++;
     }
   }
-  const invoices = [...map.values()].filter((i) => i.date && i.merchant);
-  return { invoices, skippedLines };
+  const all = [...map.values()].filter((i) => i.merchant);
+  const invoices = all.filter((i) => i.date);
+  return { invoices, skippedLines, badDates: all.length - invoices.length };
 }
 
 /** 作廢、折讓類狀態不計入花費 */

@@ -100,8 +100,15 @@ await check('追加第二台車（機車）並可切換', async () => {
   await page.getByRole('radio', { name: '92' }).click();
   await save();
   await toast('已新增「勁戰」');
-  await page.getByRole('tab', { name: /勁戰/ }).waitFor();
+  await page.getByRole('tab', { name: /勁戰/, selected: true }).waitFor();
   await expectText('還沒有紀錄');
+  // 只填公升（無單價、無金額）要擋下，不能存成 NaN
+  await page.getByRole('button', { name: '加油', exact: true }).click();
+  await page.getByLabel('里程', { exact: true }).fill('1000');
+  await page.getByLabel('公升', { exact: true }).fill('5');
+  await save();
+  await toast('請再填金額或單價');
+  await page.getByRole('button', { name: '返回' }).click();
   await page.getByRole('tab', { name: /福斯/ }).click();
   await expectText('72,000');
 });
@@ -268,7 +275,7 @@ await check('發票：改分類並套用同店家', async () => {
   await page.locator('.row', { hasText: '全家便利商店' }).click();
   await expectText('AA00000001');
   await page.getByRole('radio', { name: '餐飲' }).click();
-  await expectText('的發票都用這個分類');
+  await page.getByRole('switch').click();
   await save();
   await toast('之後匯入也會套用');
   await page.locator('.row', { hasText: '全家便利商店' }).locator('.tag.cat', { hasText: '餐飲' }).waitFor();
@@ -319,6 +326,30 @@ await check('設定：匯出備份、清除、貼上還原', async () => {
   await toast('已還原備份');
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
   await expectText('79,000');
+});
+
+await check('確認視窗開著時按返回：視窗關閉、不離開 App', async () => {
+  await page.locator('.row', { hasText: '加油 30 L' }).click();
+  await page.getByRole('button', { name: '刪除' }).click();
+  await page.getByRole('dialog').waitFor();
+  await page.goBack();
+  await page.waitForTimeout(300);
+  if (await page.getByRole('dialog').count()) throw new Error('確認視窗沒有關閉');
+  await expectText('目前里程');
+  await page.locator('.row', { hasText: '加油 30 L' }).waitFor();
+  if (!page.url().startsWith(BASE)) throw new Error('離開了 App：' + page.url());
+});
+
+await check('在其他月份手動記一筆，存完跳到該月', async () => {
+  await page.getByRole('button', { name: '發票', exact: true }).click();
+  await page.getByRole('button', { name: '上個月' }).click();
+  await page.getByRole('button', { name: '上個月' }).click();
+  await page.getByRole('button', { name: '＋ 手動記一筆' }).click();
+  await page.getByLabel('金額', { exact: true }).fill('55');
+  await page.getByPlaceholder('例如：早餐店、紅包').fill('豆漿店');
+  await save();
+  await expectText('豆漿店');
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
 await check('刪除車輛需確認', async () => {

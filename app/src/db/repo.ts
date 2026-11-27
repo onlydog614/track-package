@@ -108,6 +108,16 @@ export async function deleteVehicleExpense(id: string) {
   await db.vehicleExpenses.delete(id);
 }
 
+/** 加油/保養紀錄中最大的里程（找出可能打錯的那筆） */
+export async function maxRecordOdometer(vehicleId: string) {
+  const [fuel, svc] = await Promise.all([listFuel(vehicleId), listServices(vehicleId)]);
+  const all = [
+    ...fuel.map((f) => ({ odometer: f.odometer, date: f.date, kind: '加油' })),
+    ...svc.map((s) => ({ odometer: s.odometer, date: s.date, kind: '保養' })),
+  ].sort((a, b) => b.odometer - a.odometer);
+  return all[0] ?? null;
+}
+
 /** 目前里程：所有紀錄的最大里程與手動輸入取大者 */
 export async function currentOdometer(v: Vehicle): Promise<number> {
   const [fuel, svc] = await Promise.all([listFuel(v.id), listServices(v.id)]);
@@ -186,11 +196,18 @@ export async function listRules(): Promise<CategoryRule[]> {
   return db.rules.toArray();
 }
 
-/** 設定某店家的分類，並套用到該店家所有發票 */
-export async function setMerchantCategory(keyword: string, category: string): Promise<number> {
+/** 同店家、原本同分類的發票（改分類時會一起改的範圍） */
+export async function sameMerchantExpenses(keyword: string, fromCategory: string) {
+  return db.expenses.filter((e) => e.merchant.includes(keyword) && e.category === fromCategory).toArray();
+}
+
+/** 設定某店家的分類：套用到該店家「原本同分類」的發票，並記住給之後匯入用 */
+export async function setMerchantCategory(keyword: string, category: string, fromCategory?: string): Promise<number> {
   const existing = await db.rules.where('keyword').equals(keyword).first();
   await db.rules.put({ id: existing?.id ?? uid(), keyword, category });
-  const targets = await db.expenses.filter((e) => e.merchant.includes(keyword)).toArray();
+  const targets = await db.expenses
+    .filter((e) => e.merchant.includes(keyword) && (fromCategory === undefined || e.category === fromCategory))
+    .toArray();
   await db.expenses.bulkPut(targets.map((e) => ({ ...e, category })));
   return targets.length;
 }
@@ -222,8 +239,18 @@ export async function exportAll(): Promise<Backup> {
   };
 }
 
+/** 檢查備份格式，有問題回傳說明文字 */
+export function validateBackup(b: unknown): string | null {
+  const x = b as Partial<Backup> | null;
+  if (!x || typeof x !== 'object' || x.app !== 'track-package') return '這不是生活記帳本的備份檔';
+  const keys = ['vehicles', 'fuelLogs', 'services', 'vehicleExpenses', 'expenses', 'rules'] as const;
+  if (keys.some((k) => !Array.isArray(x[k]))) return '備份檔內容不完整，無法還原';
+  return null;
+}
+
 export async function importAll(b: Backup) {
-  if (b?.app !== 'track-package') throw new Error('不是本工具的備份檔');
+  const err = validateBackup(b);
+  if (err) throw new Error(err);
   const tables = [db.vehicles, db.fuelLogs, db.services, db.vehicleExpenses, db.expenses, db.rules];
   await db.transaction('rw', tables, async () => {
     for (const t of tables) await t.clear();

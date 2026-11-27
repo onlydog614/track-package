@@ -16,6 +16,8 @@ export function VehicleForm({ id }: { id?: string }) {
   const { pop, bump, toast, confirm, setVehicleId } = useStore();
   const [v, setV] = useState<Partial<Vehicle>>({ type: 'car', fuelType: '95' });
   const [odo, setOdo] = useState('');
+  const [odoTouched, setOdoTouched] = useState(false);
+  const [recordMax, setRecordMax] = useState<{ odometer: number; date: string; kind: string } | null>(null);
   const [serviceOdo, setServiceOdo] = useState('');
   const [loaded, setLoaded] = useState(!id);
 
@@ -25,6 +27,7 @@ export function VehicleForm({ id }: { id?: string }) {
       if (!x) return;
       setV(x);
       setOdo(String(await repo.currentOdometer(x) || ''));
+      setRecordMax(await repo.maxRecordOdometer(x.id));
       setServiceOdo(x.serviceDueOdometer ? String(x.serviceDueOdometer) : '');
       setLoaded(true);
     });
@@ -37,10 +40,19 @@ export function VehicleForm({ id }: { id?: string }) {
       toast('請輸入車輛名稱');
       return;
     }
+    const O = toNum(odo);
+    if (odoTouched && Number.isFinite(O) && recordMax && O < recordMax.odometer) {
+      const ok = await confirm(
+        `${recordMax.date.replace(/-/g, '/')} 的${recordMax.kind}紀錄里程是 ${recordMax.odometer.toLocaleString()}，比 ${O.toLocaleString()} 大。目前里程會以較大的為準；若那筆打錯，請到「紀錄」點開修改。仍要儲存其他資料嗎？`,
+        { okText: '儲存' },
+      );
+      if (!ok) return;
+    }
     const saved = await repo.saveVehicle({
       ...(v as Vehicle),
       name: v.name.trim(),
-      manualOdometer: Number.isFinite(toNum(odo)) ? toNum(odo) : undefined,
+      // 只有使用者自己改過里程才寫入，避免把算出來的值寫死
+      manualOdometer: odoTouched ? (Number.isFinite(O) ? O : undefined) : v.manualOdometer,
       serviceDueOdometer: Number.isFinite(toNum(serviceOdo)) ? toNum(serviceOdo) : undefined,
     });
     if (!id) setVehicleId(saved.id);
@@ -83,7 +95,7 @@ export function VehicleForm({ id }: { id?: string }) {
           <Chips<FuelType> name="油品" value={v.fuelType} onChange={(t) => set('fuelType', t)} options={FUELS} />
         </Field>
         <Field label="目前里程（公里）" hint="之後記加油、保養時會自動更新">
-          <NumInput value={odo} onChange={setOdo} placeholder="例如 78563" ariaLabel="目前里程" />
+          <NumInput value={odo} onChange={(x) => { setOdo(x); setOdoTouched(true); }} placeholder="例如 78563" ariaLabel="目前里程" />
         </Field>
 
         <h3 className="form-section">到期提醒（選填）</h3>

@@ -60,6 +60,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [vehicleId, setVehicleIdState] = useState<string | null>(() => lsGet(LS_VEHICLE));
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [confirmReq, setConfirmReq] = useState<ConfirmReq | null>(null);
+  const confirmRef = useRef<ConfirmReq | null>(null);
+  confirmRef.current = confirmReq;
+  const depth = useRef(0);
   const toastTimer = useRef<number>();
   // 內嵌在其他頁面（iframe）時不動瀏覽器歷史紀錄，避免影響外層頁面
   const historyOk = useRef((() => {
@@ -88,6 +91,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // 支援 iPhone 左滑返回 / 瀏覽器返回鍵
   useEffect(() => {
     const onPop = () => {
+      // 返回時若有確認視窗，視為取消
+      if (confirmRef.current) {
+        confirmRef.current.resolve(false);
+        setConfirmReq(null);
+      }
+      depth.current = Math.max(0, depth.current - 1);
       setStack((s) => s.slice(0, -1));
       restoreScroll();
     };
@@ -97,6 +106,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const push = useCallback((r: Route) => {
     scrolls.current.push(window.scrollY);
+    depth.current++;
     setStack((s) => [...s, r]);
     if (historyOk.current) {
       try {
@@ -108,6 +118,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
   }, []);
   const pop = useCallback(() => {
+    // 已在主畫面就不再返回（避免離開 App）
+    if (depth.current <= 0) return;
     if (historyOk.current) {
       try {
         history.back();
@@ -116,6 +128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         historyOk.current = false;
       }
     }
+    depth.current--;
     setStack((s) => s.slice(0, -1));
     restoreScroll();
   }, []);

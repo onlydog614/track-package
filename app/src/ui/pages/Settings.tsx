@@ -28,6 +28,22 @@ export function Settings() {
     } catch (e) {
       if ((e as Error).name === 'AbortError') return;
     }
+    // 一般瀏覽器：直接下載 .json；內嵌預覽不允許下載，改顯示文字讓使用者複製
+    let embedded = true;
+    try {
+      embedded = window.self !== window.top;
+    } catch {
+      /* 跨網域內嵌 */
+    }
+    if (!embedded) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('已下載備份檔 ' + name);
+    }
     setBackupText(data);
   };
 
@@ -47,9 +63,22 @@ export function Settings() {
   };
   const restoreText = async (text: string) => {
     try {
-      const b = JSON.parse(text);
-      if (!(await confirm('還原備份會「取代」目前所有資料，確定嗎？', { okText: '還原', danger: true }))) return;
+      let b: repo.Backup;
+      try {
+        b = JSON.parse(text);
+      } catch {
+        toast('內容不是有效的備份（請確認整段都有貼上）');
+        return;
+      }
+      const err = repo.validateBackup(b);
+      if (err) {
+        toast(err);
+        return;
+      }
+      const msg = `還原會「取代」目前所有資料，改成：車輛 ${b.vehicles.length}、加油 ${b.fuelLogs.length}、保養 ${b.services.length}、其他費用 ${b.vehicleExpenses.length}、發票 ${b.expenses.length} 筆。確定嗎？`;
+      if (!(await confirm(msg, { okText: '還原', danger: true }))) return;
       await repo.importAll(b);
+      setBackupText(undefined);
       setVehicleId(null);
       bump();
       setPasteText('');
@@ -62,6 +91,7 @@ export function Settings() {
   const doClear = async () => {
     if (!(await confirm('清除所有資料？建議先匯出備份。', { okText: '全部清除', danger: true }))) return;
     await repo.clearAll();
+    setBackupText(undefined);
     setVehicleId(null);
     bump();
     toast('已清除');

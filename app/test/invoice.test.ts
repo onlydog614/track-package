@@ -45,3 +45,23 @@ describe('財政部消費明細 CSV', () => {
     expect(shortMerchant('Anthropic PBC')).toBe('Anthropic PBC');
   });
 });
+
+describe('日期格式與數字輸入', () => {
+  it('多種日期格式', async () => {
+    const { toDate } = await import('../src/domain/invoiceCsv');
+    expect(toDate('20261109')).toBe('2026-11-09');
+    expect(toDate('2026/11/9')).toBe('2026-11-09');
+    expect(toDate('115/11/09')).toBe('2026-11-09');
+    expect(toDate('1151109')).toBe('2026-11-09');
+    expect(toDate('abc')).toBe('');
+    expect(toDate('2026/13/01')).toBe('');
+  });
+  it('無法辨識日期的發票略過並計數', () => {
+    const r = parseInvoiceCsv('M|手機條碼|/A|xx|1|店|ZZ1|10|開立|\nM|手機條碼|/A|2026/11/09|1|店|ZZ2|10|開立|');
+    expect(r.invoices.map((i) => i.invoiceNo)).toEqual(['ZZ2']);
+    expect(r.badDates).toBe(1);
+  });
+  it('品項規則優先於店家規則（儲值不會被改成日用）', () => {
+    expect(categorize('台灣中油', [{ name: '油品等(加值)', subtotal: 2857 }], [{ id: '1', keyword: '中油', category: '日用' }])).toBe('交通-加油儲值');
+  });
+});

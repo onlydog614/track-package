@@ -105,6 +105,7 @@ export function ServiceForm({ vehicleId, id }: { vehicleId: string; id?: string 
 
   const sum = items.reduce((a, i) => a + (Number.isFinite(toNum(i.price)) ? toNum(i.price) : 0), 0);
   const total = totalOverride !== '' ? toNum(totalOverride) : sum;
+  const mismatch = totalOverride !== '' && sum > 0 && toNum(totalOverride) !== sum;
 
   const setItem = (i: number, patch: Partial<ItemDraft>) => setItems((arr) => arr.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
@@ -134,6 +135,7 @@ export function ServiceForm({ vehicleId, id }: { vehicleId: string; id?: string 
   const save = async () => {
     const O = toNum(odo);
     if (!Number.isFinite(O)) return toast('請輸入里程');
+    if (!id && lastOdo && O < lastOdo && !(await confirm(`里程 ${num(O)} 比目前 ${num(lastOdo)} 少，確定要儲存嗎？`))) return;
     const clean: ServiceItem[] = items
       .filter((i) => i.name.trim() || i.price)
       .map((i) => ({
@@ -234,7 +236,7 @@ export function ServiceForm({ vehicleId, id }: { vehicleId: string; id?: string 
                 </div>
                 {hist[it.name.trim()] && (
                   <small className="field-hint">
-                    上次 {money(hist[it.name.trim()].price)}（{fmtDate(hist[it.name.trim()].date)} {hist[it.name.trim()].shop}）
+                    上次 {money(hist[it.name.trim()].price)}（{[fmtDate(hist[it.name.trim()].date), hist[it.name.trim()].shop].filter(Boolean).join(' ')}）
                   </small>
                 )}
               </div>
@@ -256,7 +258,7 @@ export function ServiceForm({ vehicleId, id }: { vehicleId: string; id?: string 
           <span>總額</span>
           <NumInput value={totalOverride !== '' ? totalOverride : sum ? String(sum) : ''} onChange={(v) => setTotalOverride(v === String(sum) ? '' : v)} placeholder="自動加總" ariaLabel="總額" />
         </div>
-        {totalOverride !== '' && sum > 0 && (
+        {mismatch && (
           <p className="field-hint">
             品項加總 {money(sum)}，與總額不同 <button className="link" onClick={() => setTotalOverride('')}>改回加總</button>
           </p>
