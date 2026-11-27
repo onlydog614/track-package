@@ -17,7 +17,8 @@ docs/
 ├── usage/                        習慣用法：我實際怎麼記、怎麼看
 │   └── habits.md                   記錄流程、分類慣例、月結檢查
 └── decisions/                    決策紀錄（ADR）：為什麼這樣選
-    └── 0001-web-first-pwa.md
+    ├── 0001-web-first-pwa.md
+    └── 0002-invoice-vehicle-separate.md
 ```
 
 ## 放置規則

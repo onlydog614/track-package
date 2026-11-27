@@ -3,8 +3,8 @@
 ```
 Vehicle 1 ──< FuelLog
         1 ──< ServiceRecord 1 ──< ServiceItem
-Expense (發票/消費) ── 可選連結 ──> FuelLog 或 ServiceRecord
-Category 1 ──< Expense
+
+Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料連結
 ```
 
 ## Vehicle 車輛
@@ -28,8 +28,7 @@ Category 1 ──< Expense
 | total | number | 預設 = liters × pricePerLiter，可改 |
 | isFull | boolean | 是否加滿 |
 | station | string? | |
-| payment | `invoice` \| `prepaid` \| `cash` | `prepaid`＝中油 Pay 等儲值付款，不另計花費 |
-| expenseId | string? | 連結的發票（payment=invoice 時） |
+| payment | string? | 付款方式備註（中油 Pay、現金、信用卡），僅記錄用 |
 
 ## ServiceRecord 保養工單
 | 欄位 | 型別 | 說明 |
@@ -41,7 +40,6 @@ Category 1 ──< Expense
 | total | number | |
 | photos | blob[] | 工單照片 |
 | note | string? | |
-| expenseId | string? | 連結的發票 |
 
 ## ServiceItem 工單品項
 | 欄位 | 型別 | 說明 |
@@ -65,7 +63,6 @@ Category 1 ──< Expense
 | items | {name, subtotal}[] | 發票明細；僅供查詢，金額以 amount 為準 |
 | categoryId | string | |
 | source | `csv` \| `manual` \| `qr` | |
-| linkedType / linkedId | ? | 連結到加油或工單 |
 
 ## 計算公式
 
@@ -73,4 +70,6 @@ Category 1 ──< Expense
   `km/L = (本次加滿里程 − 上次加滿里程) ÷ (期間所有加油公升數總和，含本次、不含上次)`
 - **每公里油費** = 期間油費總和 ÷ 期間里程
 - **加油週期** = 相鄰兩筆的天數差、里程差
-- **月花費** = 該月 Expense 總和 + 未連結發票的 FuelLog/ServiceRecord 金額（已連結者只算 Expense 那筆；`payment=prepaid` 的加油不計，儲值發票已計）
+- **發票月花費** = 該月 Expense（狀態「開立」）總和
+- **汽機車月費用** = 該月 FuelLog.total + ServiceRecord.total（各車分開、可合計）
+- 兩者**不相加**：加油/保養若有開發票，會同時出現在兩本帳，這是刻意設計
