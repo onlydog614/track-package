@@ -36,6 +36,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist
+          # 每次重跑用不同名稱，避免「Multiple artifacts named github-pages」
+          name: github-pages-${{ github.run_attempt }}
 
   deploy:
     needs: build
@@ -46,3 +48,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
