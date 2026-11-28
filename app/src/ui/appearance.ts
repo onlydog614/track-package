@@ -5,8 +5,8 @@ export type ModeName = 'system' | 'light' | 'dark';
 export const STYLES: { value: StyleName; label: string; swatch: string }[] = [
   { value: 'sunny', label: '活力黃', swatch: '#ffc629' },
   { value: 'classic', label: '經典藍', swatch: '#2f5d8a' },
-  { value: 'mint', label: '清新綠', swatch: '#2fa58a' },
-  { value: 'mono', label: '簡約灰', swatch: '#3a3d42' },
+  { value: 'mint', label: '清新綠', swatch: '#14775f' },
+  { value: 'mono', label: '簡約灰', swatch: '#2b2d31' },
 ];
 
 const KEY_STYLE = 'tp.style';
