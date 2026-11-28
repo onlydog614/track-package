@@ -58,7 +58,7 @@ export interface ServiceRecord {
   note?: string;
 }
 
-export type VehicleExpenseType = 'insurance' | 'tax' | 'parking' | 'wash' | 'other';
+export type VehicleExpenseType = 'insurance' | 'tax' | 'parking' | 'toll' | 'wash' | 'other';
 
 export interface VehicleExpense {
   id: string;

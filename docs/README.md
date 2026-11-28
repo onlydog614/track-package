@@ -11,7 +11,8 @@ docs/
 │   ├── 03-tech-stack.md            網頁 → iOS 技術路線
 │   ├── 04-invoice-csv-format.md    發票 CSV 實際格式（財政部 M/D、一行一品項）
 │   ├── 05-current-car-app-screens.md 現用汽車 App 畫面分析
-│   └── 06-fuel-price-source.md     中油牌價來源與自動更新
+│   ├── 06-fuel-price-source.md     中油牌價來源與自動更新
+│   └── 07-etag.md                  eTag 通行費取得方式
 ├── product/                      產品：要做什麼（會隨開發更新）
 │   ├── requirements.md             需求與 MVP 範圍
 │   ├── data-model.md               資料結構與計算公式

@@ -9,6 +9,7 @@ export const VEXP_LABEL: Record<VehicleExpenseType, string> = {
   insurance: '保險',
   tax: '稅金（牌照/燃料）',
   parking: '停車',
+  toll: '通行費（eTag）',
   wash: '洗車美容',
   other: '其他',
 };

@@ -86,3 +86,10 @@ describe('一行一品項格式（發票存摺匯出）', () => {
     expect(cat('BB00000004')).toBe('交通-加油儲值');
   });
 });
+
+describe('eTag 通行費', () => {
+  it('遠通電收發票分到交通-通行費', () => {
+    expect(categorize('遠通電收股份有限公司', [{ name: '通行費', subtotal: 120 }])).toBe('交通-通行費');
+    expect(categorize('遠通電收股份有限公司', [])).toBe('交通-通行費');
+  });
+});
