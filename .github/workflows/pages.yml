@@ -6,6 +6,10 @@ on:
   push:
     branches: [main, claude/relaxed-keller-gri9m4]
     paths: ['app/**', '.github/workflows/pages.yml']
+  # 中油每週日中午公告次週牌價、週一 0 點生效：週日 13:30 與週一 00:15（台灣時間）各更新一次
+  schedule:
+    - cron: '30 5 * * 0'
+    - cron: '15 16 * * 0'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +37,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: 抓中油牌價
+        run: node scripts/fetch-fuel-prices.mjs dist/fuel-prices.json "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/fuel-prices.json"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist

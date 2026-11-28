@@ -561,6 +561,32 @@ await check('沒有相機時提示改用拍照', async () => {
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
+await check('記加油自動帶入中油當週牌價', async () => {
+  const ctx4 = await browser.newContext({ ...devices['iPhone 13'], locale: 'zh-TW' });
+  const t = new Date();
+  const monday = new Date(t.getTime() - ((t.getDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+  await ctx4.route('**/fuel-prices.json', (r) =>
+    r.fulfill({ json: { source: '台灣中油', history: [{ effective: monday, prices: { '92': 31.2, '95': 32.7, '98': 34.7, diesel: 29.9 } }] } }),
+  );
+  const p4 = await ctx4.newPage();
+  p4.setDefaultTimeout(5000);
+  await p4.goto(BASE);
+  await p4.getByRole('button', { name: '＋ 新增車輛' }).click();
+  await p4.getByPlaceholder('例如：福斯、小白、機車').fill('福斯');
+  await p4.getByRole('radio', { name: '98' }).click();
+  await p4.locator('.save-bar button').click();
+  await p4.getByRole('button', { name: '加油', exact: true }).click();
+  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '34.7');
+  await p4.getByText('中油 98 牌價 34.7 元').waitFor();
+  await p4.getByLabel('金額', { exact: true }).fill('1000');
+  const l = await p4.getByLabel('公升', { exact: true }).inputValue();
+  if (l !== '28.818') throw new Error('公升應為 28.818，實際 ' + l);
+  await p4.getByLabel('單價', { exact: true }).fill('33.9');
+  await p4.getByRole('button', { name: '套用牌價' }).click();
+  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '34.7');
+  await ctx4.close();
+});
+
 await check('深色模式畫面', async () => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await shot('dark');

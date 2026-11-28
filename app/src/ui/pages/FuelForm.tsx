@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
-import type { FuelLog } from '../../db/types';
+import type { FuelLog, FuelType } from '../../db/types';
+import { priceFor, type FuelPriceWeek } from '../../domain/fuelPrices';
+import { loadFuelPrices } from '../fuelPrices';
 import { computeSegments, sortLogs } from '../../domain/fuel';
-import { today, num } from '../../domain/dates';
+import { fmtDate, today, num } from '../../domain/dates';
 import { useStore } from '../store';
 import { Chips, Field, NumInput, PageHeader, SaveBar, Toggle, toNum } from '../components/ui';
 
+const FUEL_LABEL: Record<FuelType, string> = { '92': '92', '95': '95', '98': '98', diesel: '超級柴油', ev: '電' };
 const PAYMENTS = ['中油Pay', '現金', '信用卡', '其他'];
 
 export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) {
@@ -23,11 +26,16 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const [stations, setStations] = useState<string[]>([]);
   const lastEdited = useRef<'liters' | 'total'>('liters');
   const [loaded, setLoaded] = useState(!id);
+  const [fuelType, setFuelType] = useState<FuelType>('95');
+  const [priceHistory, setPriceHistory] = useState<FuelPriceWeek[]>([]);
+  const priceTouched = useRef(!!id);
+  const officialRef = useRef<{ price: number; effective: string } | null>(null);
 
   useEffect(() => {
     repo.listFuel(vehicleId).then(async (logs) => {
       const v = await repo.getVehicle(vehicleId);
       const sorted = sortLogs(logs);
+      if (v) setFuelType(v.fuelType);
       setStations([...new Set(logs.map((l) => l.station).filter(Boolean) as string[])]);
       if (id) {
         const f = logs.find((l) => l.id === id);
@@ -47,12 +55,28 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
       const last = sorted[sorted.length - 1];
       if (v) setLastOdo(await repo.currentOdometer(v));
       if (last) {
-        setPrice(String(last.pricePerLiter));
+        // 有中油牌價就用牌價；沒有（例如離線）才用上次單價
+        if (!officialRef.current) setPrice(String(last.pricePerLiter));
         setStation(last.station ?? '');
         setPayment(last.payment);
       }
     });
   }, [vehicleId, id]);
+
+  useEffect(() => {
+    loadFuelPrices().then(setPriceHistory);
+  }, []);
+
+  // 中油當週牌價：新增時自動帶入（使用者自己改過單價就不再覆蓋）
+  const official = priceFor(priceHistory, fuelType, date);
+  officialRef.current = official;
+  useEffect(() => {
+    if (!official || priceTouched.current) return;
+    const p = String(official.price);
+    setPrice(p);
+    recalc(liters, p, total, 'price');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [official?.price]);
 
   // 公升、單價、總額：填兩個自動算第三個
   const recalc = (l: string, p: string, t: string, edited: 'liters' | 'total' | 'price') => {
@@ -126,13 +150,33 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
             <NumInput value={total} onChange={(t) => { setTotal(t); recalc(liters, price, t, 'total'); }} placeholder="元" ariaLabel="金額" />
           </Field>
           <Field label="單價">
-            <NumInput decimal value={price} onChange={(p) => { setPrice(p); recalc(liters, p, total, 'price'); }} placeholder="元/L" ariaLabel="單價" />
+            <NumInput decimal value={price} onChange={(p) => { priceTouched.current = true; setPrice(p); recalc(liters, p, total, 'price'); }} placeholder="元/L" ariaLabel="單價" />
           </Field>
           <Field label="公升">
             <NumInput decimal value={liters} onChange={(l) => { setLiters(l); recalc(l, price, total, 'liters'); }} placeholder="L" ariaLabel="公升" />
           </Field>
         </div>
-        <p className="field-hint">填任兩個，第三個自動算</p>
+        <p className="field-hint">
+          填任兩個，第三個自動算
+          {official && (
+            <>
+              <br />
+              中油 {FUEL_LABEL[fuelType]} 牌價 {official.price} 元（{fmtDate(official.effective).slice(5)} 起）
+              {toNum(price) !== official.price && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    const p = String(official.price);
+                    setPrice(p);
+                    recalc(liters, p, total, 'price');
+                  }}
+                >
+                  套用牌價
+                </button>
+              )}
+            </>
+          )}
+        </p>
         <Toggle checked={isFull} onChange={setIsFull} label="有加滿（油耗才準）" />
         <Field group label="付款方式">
           <Chips name="付款方式" value={payment} onChange={setPayment} options={PAYMENTS.map((p) => ({ value: p, label: p }))} />
