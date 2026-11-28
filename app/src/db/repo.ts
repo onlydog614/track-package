@@ -57,6 +57,22 @@ export async function saveFuel(f: Omit<FuelLog, 'id'> & { id?: string }) {
   await db.fuelLogs.put(full);
   return full;
 }
+/** 匯入加油紀錄：同一天同里程視為重複，略過 */
+export async function importFuel(vehicleId: string, rows: Omit<FuelLog, 'id' | 'vehicleId'>[]) {
+  const existing = await listFuel(vehicleId);
+  const key = (d: string, o: number) => `${d}|${o}`;
+  const seen = new Set(existing.map((f) => key(f.date, f.odometer)));
+  const add: FuelLog[] = [];
+  for (const r of rows) {
+    const k = key(r.date, r.odometer);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    add.push({ ...r, id: uid(), vehicleId });
+  }
+  await db.fuelLogs.bulkAdd(add);
+  return { added: add.length, skipped: rows.length - add.length };
+}
+
 export async function deleteFuel(id: string) {
   await db.fuelLogs.delete(id);
 }

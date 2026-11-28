@@ -717,3 +717,6 @@ h1, h2 { font-weight: 800; }
 .bar-fill { background: var(--accent); }
 .tag.cat { background: var(--accent-soft); color: var(--accent); }
 .link { color: var(--accent); }
+.imp { padding-block: 8px; border-bottom: 1px solid var(--line); }
+.imp.warn strong { color: var(--warn); }
+.warn-text { color: var(--warn) !important; white-space: normal !important; }

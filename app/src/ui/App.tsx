@@ -10,6 +10,7 @@ import { ServiceForm } from './pages/ServiceForm';
 import { VehicleExpenseForm } from './pages/VehicleExpenseForm';
 import { ExpenseForm, ImportHelp } from './pages/ExpenseForm';
 import { ItemHistory } from './pages/ItemHistory';
+import { FuelImport } from './pages/FuelImport';
 
 function RoutePage({ r }: { r: Route }) {
   switch (r.name) {
@@ -27,6 +28,8 @@ function RoutePage({ r }: { r: Route }) {
       return <ItemHistory item={r.item} vehicleId={r.vehicleId} />;
     case 'importHelp':
       return <ImportHelp />;
+    case 'fuelImport':
+      return <FuelImport />;
   }
 }
 

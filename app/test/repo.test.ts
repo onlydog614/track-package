@@ -113,3 +113,12 @@ describe('可能是報帳的發票', () => {
     expect((await repo.listExpenses('2026-10')).find((e) => e.invoiceNo === 'AA00000004')!.reimbursed).toBe(true);
   });
 });
+
+describe('匯入加油', () => {
+  it('同日同里程不重複', async () => {
+    const car = await repo.saveVehicle({ name: 'A', type: 'car', fuelType: '95' });
+    const row = { date: '2026-11-18', odometer: 78563, liters: 36.208, total: 1184, pricePerLiter: 32.7, isFull: true };
+    expect(await repo.importFuel(car.id, [row, { ...row, odometer: 78055, date: '2026-11-13' }])).toEqual({ added: 2, skipped: 0 });
+    expect(await repo.importFuel(car.id, [row])).toEqual({ added: 0, skipped: 1 });
+  });
+});

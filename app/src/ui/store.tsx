@@ -7,7 +7,8 @@ export type Route =
   | { name: 'vehicleForm'; id?: string }
   | { name: 'expenseForm'; id?: string; scan?: boolean }
   | { name: 'itemHistory'; item: string; vehicleId?: string }
-  | { name: 'importHelp' };
+  | { name: 'importHelp' }
+  | { name: 'fuelImport' };
 
 export type Tab = 'vehicle' | 'invoice' | 'settings';
 

@@ -461,6 +461,21 @@ await check('手動輸入店家自動判斷分類', async () => {
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
+await check('匯入其他 App 的加油紀錄（貼上文字、預覽、重複略過）', async () => {
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByRole('button', { name: '⛽ 匯入加油紀錄' }).click();
+  await page.locator('#fuel-import-text').fill('日期,里程,公升,金額\n2025/11/18,60563,36.208,1184\n2025/11/13,60055,29.205,955\n亂打一行');
+  await expectText('預覽：2 筆可匯入');
+  await expectText('1 行看不懂');
+  await page.locator('.save-bar button').click();
+  await toast('已匯入 2 筆');
+  await page.getByRole('button', { name: '⛽ 匯入加油紀錄' }).click();
+  await page.locator('#fuel-import-text').fill('2025/11/18,60563,36.208,1184');
+  await page.locator('.save-bar button').click();
+  await toast('重複略過 1 筆');
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+});
+
 await check('刪除車輛需確認', async () => {
   await page.getByRole('tab', { name: /勁戰/ }).click();
   await page.locator('.odo').click();

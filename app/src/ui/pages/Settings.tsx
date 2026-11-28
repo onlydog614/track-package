@@ -128,6 +128,12 @@ export function Settings() {
       </section>
 
       <section className="card">
+        <h2>從其他 App 搬資料</h2>
+        <p className="muted small">把愛車99、愛車小幫手的加油紀錄貼上或選 CSV 檔匯入，重複的會自動略過。</p>
+        <button className="btn" onClick={() => push({ name: 'fuelImport' })}>⛽ 匯入加油紀錄</button>
+      </section>
+
+      <section className="card">
         <h2>資料備份</h2>
         <p className="muted small">
           資料只存在這支手機的瀏覽器裡。建議每月匯出一次備份（存到「檔案」或傳到雲端）。
