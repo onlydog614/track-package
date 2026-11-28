@@ -547,3 +547,35 @@ details[open] > *:not(summary) { margin-top: 8px; }
 .scan-btn small { display: block; font-size: 13px; color: var(--muted); }
 .scan-btn:disabled { opacity: 0.6; }
 .busy { margin: -4px 0 0; font-size: 14px; color: var(--accent); }
+
+/* 即時掃描 */
+.scanner {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.scanner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner-frame {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 30%;
+  height: 26%;
+  border: 3px solid #fff;
+  border-radius: 16px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+}
+.scanner-status { position: relative; color: #fff; text-align: center; font-size: 17px; margin: 0; text-shadow: 0 1px 3px #000; }
+.scanner .btn { position: relative; }
+.scan-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scan-row .scan-btn { min-height: 84px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; }
+.scan-row .scan-btn > span:first-child { font-size: 26px; }
+.scan-row .scan-btn strong { font-size: 16px; }
+.scan-btn.secondary { border-style: dashed; border-color: var(--line); background: var(--surface); }
+.scan-btn.secondary strong { color: var(--fg); }

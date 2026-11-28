@@ -510,6 +510,60 @@ await check('Claude 辨識傳統發票照片、判斷分類（模擬 claude.ai �
   await ctx2.close();
 });
 
+await check('即時掃描：相機對準電子發票 QR 就自動讀取（模擬相機）', async () => {
+  const l = await QRCode.toDataURL(qrLeft('DD12345678', 49, '00000000', '11111111', '一配焙煎小麥鹽可頌:1:35:義美無加糖高鈣豆奶:1:30'), { margin: 2, width: 300 });
+  const r = await QRCode.toDataURL('**鮮食促:1:-16', { margin: 2, width: 300 });
+  const ctx3 = await browser.newContext({ ...devices['iPhone 13'], locale: 'zh-TW' });
+  await ctx3.addInitScript(([lsrc, rsrc]) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = document.createElement('canvas');
+      c.width = 1280;
+      c.height = 720;
+      const g = c.getContext('2d');
+      const a = new Image();
+      const b = new Image();
+      a.src = lsrc;
+      b.src = rsrc;
+      const paint = () => {
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 1280, 720);
+        if (a.complete) g.drawImage(a, 260, 200, 300, 300);
+        if (b.complete) g.drawImage(b, 720, 200, 300, 300);
+        requestAnimationFrame(paint);
+      };
+      paint();
+      return c.captureStream(15);
+    };
+  }, [l, r]);
+  const p3 = await ctx3.newPage();
+  p3.setDefaultTimeout(6000);
+  p3.on('pageerror', (e) => errors.push('pageerror(cam): ' + e.message));
+  await p3.goto(BASE);
+  await p3.getByRole('button', { name: '發票', exact: true }).click();
+  await p3.getByRole('button', { name: '⌗ 掃發票' }).click();
+  await p3.getByRole('dialog', { name: '掃描發票 QR Code' }).waitFor();
+  await p3.locator('.toast', { hasText: '已讀取電子發票' }).waitFor({ timeout: 8000 });
+  const amt = await p3.getByLabel('金額', { exact: true }).inputValue();
+  if (amt !== '49') throw new Error('金額應為 49，實際 ' + amt);
+  await p3.getByText('鮮食促').waitFor();
+  await p3.getByText('DD12345678').waitFor();
+  if (await p3.getByRole('dialog', { name: '掃描發票 QR Code' }).count()) throw new Error('掃描畫面沒有關閉');
+  await p3.getByPlaceholder('例如：早餐店、紅包').fill('全家');
+  await p3.getByRole('radio', { name: '日用', checked: true }).waitFor();
+  await p3.screenshot({ path: path.join(out, 'scan-live.png'), fullPage: true });
+  await p3.locator('.save-bar button').click();
+  await p3.locator('.toast', { hasText: '已儲存' }).waitFor();
+  await ctx3.close();
+});
+
+await check('沒有相機時提示改用拍照', async () => {
+  await page.getByRole('button', { name: '發票', exact: true }).click();
+  await page.getByRole('button', { name: '⌗ 掃發票' }).click();
+  await page.locator('.toast', { hasText: '拍照' }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: '返回' }).click();
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+});
+
 await check('深色模式畫面', async () => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await shot('dark');

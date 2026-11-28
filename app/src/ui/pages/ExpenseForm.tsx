@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import type { Expense, InvoiceItem } from '../../db/types';
 import { CATEGORIES, categorize, shortMerchant } from '../../domain/categorize';
-import { isLeftQr, parseEinvoiceQr } from '../../domain/einvoiceQr';
+import { isLeftQr, parseEinvoiceQr, type EinvoiceQr } from '../../domain/einvoiceQr';
+import { LiveScanner, cameraMaybeAvailable } from '../components/LiveScanner';
 import { readQrCodes, shrinkForAi } from '../scan';
 import { aiCategory, aiReadReceipt, getSample } from '../claude';
 import { fmtDate, money, today } from '../../domain/dates';
 import { useStore } from '../store';
 import { Chips, Field, NumInput, PageHeader, SaveBar, Toggle, toNum } from '../components/ui';
 
-export function ExpenseForm({ id }: { id?: string }) {
+export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
   const { pop, bump, toast, confirm } = useStore();
   const [e, setE] = useState<Expense>();
   const [date, setDate] = useState(today());
@@ -31,6 +32,9 @@ export function ExpenseForm({ id }: { id?: string }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [aiOk, setAiOk] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const merchantRef = useRef<HTMLInputElement>(null);
+  const [scanning, setScanning] = useState(!!scan && cameraMaybeAvailable());
+  const [camOk] = useState(cameraMaybeAvailable);
   const aiSeq = useRef(0);
 
   useEffect(() => {
@@ -87,6 +91,34 @@ export function ExpenseForm({ id }: { id?: string }) {
     setCatTouched(true);
   };
 
+  /** 套用電子發票 QR 內容；回傳 { ok, name }（ok=false 代表重複，已提示） */
+  const applyQr = async (qr: EinvoiceQr) => {
+    if (await repo.findByInvoiceNo(qr.invoiceNo)) {
+      toast(`發票 ${qr.invoiceNo} 已經記過了`);
+      return { ok: false, name: '' };
+    }
+    setInvoiceNo(qr.invoiceNo);
+    setDate(qr.date);
+    setAmount(String(qr.totalAmount));
+    setSellerTaxId(qr.sellerId);
+    setBuyerId(qr.buyerId);
+    if (qr.buyerId) setReimbursed(true);
+    setItems(qr.items.map((i) => ({ name: i.name, subtotal: i.subtotal })));
+    const name = (await repo.merchantByTaxId(qr.sellerId)) ?? '';
+    if (name) setMerchant(name);
+    return { ok: true, name };
+  };
+
+  const onLiveResult = async (left: string, right: string) => {
+    setScanning(false);
+    const qr = parseEinvoiceQr(left, right);
+    if (!qr) return toast('讀不到發票內容，請再試一次');
+    const r = await applyQr(qr);
+    if (!r.ok) return;
+    toast(r.name ? '已讀取電子發票，請確認後儲存' : '已讀取電子發票，第一次遇到這家店，請輸入店名');
+    if (!r.name) setTimeout(() => merchantRef.current?.focus(), 100);
+  };
+
   const onPhoto = async (file?: File) => {
     if (!file) return;
     setBusy('讀取 QR Code…');
@@ -98,21 +130,12 @@ export function ExpenseForm({ id }: { id?: string }) {
       let filled = false;
       let name = '';
       if (qr) {
-        if (await repo.findByInvoiceNo(qr.invoiceNo)) {
+        const r = await applyQr(qr);
+        if (!r.ok) {
           setBusy(null);
-          toast(`發票 ${qr.invoiceNo} 已經記過了`);
           return;
         }
-        setInvoiceNo(qr.invoiceNo);
-        setDate(qr.date);
-        setAmount(String(qr.totalAmount));
-        setSellerTaxId(qr.sellerId);
-        setBuyerId(qr.buyerId);
-        if (qr.buyerId) setReimbursed(true);
-        const its = qr.items.map((i) => ({ name: i.name, subtotal: i.subtotal }));
-        setItems(its);
-        name = (await repo.merchantByTaxId(qr.sellerId)) ?? '';
-        if (name) setMerchant(name);
+        name = r.name;
         filled = true;
       }
       // 傳統發票、收據，或 QR 沒有店名時，請 Claude 看照片
@@ -254,13 +277,24 @@ export function ExpenseForm({ id }: { id?: string }) {
                     ev.target.value = '';
                   }}
                 />
-                <button className="scan-btn" onClick={() => fileRef.current?.click()} disabled={!!busy && busy !== 'Claude 判斷分類中…'}>
-                  <span aria-hidden>📷</span>
-                  <span>
-                    <strong>拍發票／收據自動填入</strong>
-                    <small>{aiOk ? '電子發票讀 QR Code；傳統發票、收據由 Claude 辨識' : '讀取電子發票 QR Code'}</small>
-                  </span>
-                </button>
+                <div className={camOk ? 'scan-row' : ''}>
+                  {camOk && (
+                    <button className="scan-btn" onClick={() => setScanning(true)} disabled={!!busy && busy !== 'Claude 判斷分類中…'}>
+                      <span aria-hidden>⌗</span>
+                      <span>
+                        <strong>即時掃描 QR</strong>
+                        <small>電子發票對準就讀</small>
+                      </span>
+                    </button>
+                  )}
+                  <button className={camOk ? 'scan-btn secondary' : 'scan-btn'} onClick={() => fileRef.current?.click()} disabled={!!busy && busy !== 'Claude 判斷分類中…'}>
+                    <span aria-hidden>📷</span>
+                    <span>
+                      <strong>{camOk ? '拍照／選照片' : '拍發票／收據自動填入'}</strong>
+                      <small>{aiOk ? '傳統發票、收據由 Claude 辨識' : '讀取照片中的電子發票 QR'}</small>
+                    </span>
+                  </button>
+                </div>
                 {busy && busy !== 'Claude 判斷分類中…' && <p className="busy" role="status">{busy}</p>}
               </>
             )}
@@ -274,6 +308,7 @@ export function ExpenseForm({ id }: { id?: string }) {
             </div>
             <Field label="店家 / 用途">
               <input
+                ref={merchantRef}
                 className="input"
                 value={merchant}
                 onChange={(ev) => {
@@ -318,6 +353,15 @@ export function ExpenseForm({ id }: { id?: string }) {
         </Field>
       </div>
       <SaveBar onSave={save} />
+      {scanning && (
+        <LiveScanner
+          onResult={onLiveResult}
+          onClose={(err) => {
+            setScanning(false);
+            if (err) toast(err);
+          }}
+        />
+      )}
     </div>
   );
 }

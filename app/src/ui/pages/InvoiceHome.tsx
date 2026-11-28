@@ -123,6 +123,9 @@ export function InvoiceHome() {
 
       <div className="action-row">
         {importBtn}
+        <button className="btn primary" onClick={() => push({ name: 'expenseForm', scan: true })}>
+          ⌗ 掃發票
+        </button>
         <button className="btn" onClick={() => push({ name: 'expenseForm' })}>
           📷 記一筆／拍發票
         </button>

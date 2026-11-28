@@ -5,7 +5,7 @@ export type Route =
   | { name: 'serviceForm'; vehicleId: string; id?: string }
   | { name: 'vexpForm'; vehicleId: string; id?: string }
   | { name: 'vehicleForm'; id?: string }
-  | { name: 'expenseForm'; id?: string }
+  | { name: 'expenseForm'; id?: string; scan?: boolean }
   | { name: 'itemHistory'; item: string; vehicleId?: string }
   | { name: 'importHelp' };
 

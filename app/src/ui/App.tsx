@@ -20,7 +20,7 @@ function RoutePage({ r }: { r: Route }) {
     case 'vexpForm':
       return <VehicleExpenseForm vehicleId={r.vehicleId} id={r.id} />;
     case 'expenseForm':
-      return <ExpenseForm id={r.id} />;
+      return <ExpenseForm id={r.id} scan={r.scan} />;
     case 'itemHistory':
       return <ItemHistory item={r.item} vehicleId={r.vehicleId} />;
     case 'importHelp':
