@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { Icon } from './components/icons';
 import { StoreProvider, useStore, type Route, type Tab } from './store';
 import { VehicleHome } from './pages/VehicleHome';
 import { InvoiceHome } from './pages/InvoiceHome';
@@ -28,24 +30,25 @@ function RoutePage({ r }: { r: Route }) {
   }
 }
 
-const TABS: { key: Tab; icon: string; label: string }[] = [
-  { key: 'vehicle', icon: '🚗', label: '汽機車' },
-  { key: 'invoice', icon: '🧾', label: '發票' },
-  { key: 'settings', icon: '⚙️', label: '設定' },
+const TABS: { key: Tab; icon: () => JSX.Element; label: string }[] = [
+  { key: 'vehicle', icon: () => Icon.car(24), label: '汽機車' },
+  { key: 'invoice', icon: () => Icon.receipt(24), label: '發票' },
+  { key: 'settings', icon: () => Icon.gear(24), label: '設定' },
 ];
 
 function Shell() {
   const { tab, setTab, stack } = useStore();
   const top = stack[stack.length - 1];
+  // 主分頁頂端是黃色區塊、表單頁是一般底色：讓手機狀態列那一條跟著換色
+  useEffect(() => {
+    document.body.dataset.view = top ? 'page' : 'tab';
+  }, [top]);
   return (
     <>
       {/* key 讓每次開啟新頁面都重新初始化 */}
       {top && <RoutePage key={stack.length + JSON.stringify(top)} r={top} />}
       {/* 分頁內容保留在背景，返回時維持原本的月份、篩選等狀態 */}
       <div hidden={!!top}>
-      <header className="app-header">
-        <h1>{TABS.find((t) => t.key === tab)!.label}</h1>
-      </header>
       <main>
         {tab === 'vehicle' && <VehicleHome />}
         {tab === 'invoice' && <InvoiceHome />}
@@ -54,7 +57,7 @@ function Shell() {
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
-            <span aria-hidden>{t.icon}</span>
+            <span className="tab-icon" aria-hidden>{t.icon()}</span>
             {t.label}
           </button>
         ))}

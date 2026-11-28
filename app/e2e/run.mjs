@@ -325,7 +325,7 @@ await check('發票：匯入發票存摺檔後，提示可能是報帳的發票'
 });
 
 await check('發票：手動記一筆（本月）', async () => {
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('金額', { exact: true }).fill('120');
   await page.getByPlaceholder('例如：早餐店、紅包').fill('早餐店');
   await save();
@@ -396,7 +396,7 @@ await check('在其他月份手動記一筆，存完跳到該月', async () => {
   await page.getByRole('button', { name: '發票', exact: true }).click();
   await page.getByRole('button', { name: '上個月' }).click();
   await page.getByRole('button', { name: '上個月' }).click();
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('金額', { exact: true }).fill('55');
   await page.getByPlaceholder('例如：早餐店、紅包').fill('豆漿店');
   await save();
@@ -410,7 +410,7 @@ await check('拍電子發票：讀 QR 自動填入、用統編找店名、自動
   const img = path.join(out, 'qr-einvoice.png');
   await makeImage(ctx, img, `<div id="shot" style="display:flex;gap:30px;padding:30px;background:#fff"><img src="${l}"><img src="${r}"></div>`);
   await page.getByRole('button', { name: '發票', exact: true }).click();
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('選擇發票照片').setInputFiles(img);
   await toast('已讀取電子發票');
   const amt = await page.getByLabel('金額', { exact: true }).inputValue();
@@ -426,7 +426,7 @@ await check('拍電子發票：讀 QR 自動填入、用統編找店名、自動
 });
 
 await check('同一張發票再拍一次會提示已記過', async () => {
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('選擇發票照片').setInputFiles(path.join(out, 'qr-einvoice.png'));
   await toast('已經記過了');
   await page.getByRole('button', { name: '返回' }).click();
@@ -436,7 +436,7 @@ await check('拍有買方統編的發票：自動設為報帳', async () => {
   const l = await QRCode.toDataURL(qrLeft('CC12345679', 385, '87654321', '99999999', '發泡板:1:385'), { margin: 2, width: 260 });
   const img = path.join(out, 'qr-buyer.png');
   await makeImage(ctx, img, `<div id="shot" style="padding:30px;background:#fff"><img src="${l}"></div>`);
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('選擇發票照片').setInputFiles(img);
   await expectText('87654321（已設為報帳）');
   await page.getByRole('switch', { name: /報帳/, checked: true }).waitFor();
@@ -448,7 +448,7 @@ await check('拍有買方統編的發票：自動設為報帳', async () => {
 
 await check('手動輸入店家自動判斷分類', async () => {
   await page.getByRole('button', { name: '發票', exact: true }).click();
-  await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).click();
   await page.getByLabel('金額', { exact: true }).fill('60');
   await page.getByPlaceholder('例如：早餐店、紅包').fill('85度C咖啡');
   await save();
@@ -487,7 +487,7 @@ await check('Claude 辨識傳統發票照片、判斷分類（模擬 claude.ai �
   p2.on('pageerror', (e) => errors.push('pageerror(ai): ' + e.message));
   await p2.goto(BASE);
   await p2.getByRole('button', { name: '發票', exact: true }).click();
-  await p2.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await p2.getByRole('button', { name: '記一筆', exact: true }).click();
   await p2.getByText('傳統發票、收據由 Claude 辨識').waitFor();
   const img = path.join(out, 'receipt-plain.png');
   await makeImage(ctx2, img, '<div id="shot" style="padding:40px;font:24px sans-serif;width:300px">統一發票（三聯式）<br>鑫源汽車<br>機油 2100<br>機油芯 500<br>合計 3800</div>');
@@ -500,7 +500,7 @@ await check('Claude 辨識傳統發票照片、判斷分類（模擬 claude.ai �
   await p2.locator('.save-bar button').click();
   await p2.locator('.toast', { hasText: '分類：車輛-保養' }).waitFor();
   // 規則判斷不出來的店家交給 Claude
-  await p2.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
+  await p2.getByRole('button', { name: '記一筆', exact: true }).click();
   await p2.getByLabel('金額', { exact: true }).fill('80');
   await p2.getByPlaceholder('例如：早餐店、紅包').fill('王小姐');
   await p2.locator('.save-bar button').click();
@@ -538,7 +538,7 @@ await check('即時掃描：相機對準電子發票 QR 就自動讀取（模擬
   p3.on('pageerror', (e) => errors.push('pageerror(cam): ' + e.message));
   await p3.goto(BASE);
   await p3.getByRole('button', { name: '發票', exact: true }).click();
-  await p3.getByRole('button', { name: '⌗ 掃發票' }).click();
+  await p3.getByRole('button', { name: '掃發票', exact: true }).click();
   await p3.getByRole('dialog', { name: '掃描發票 QR Code' }).waitFor();
   await p3.locator('.toast', { hasText: '已讀取電子發票' }).waitFor({ timeout: 8000 });
   const amt = await p3.getByLabel('金額', { exact: true }).inputValue();
@@ -555,7 +555,7 @@ await check('即時掃描：相機對準電子發票 QR 就自動讀取（模擬
 
 await check('沒有相機時提示改用拍照', async () => {
   await page.getByRole('button', { name: '發票', exact: true }).click();
-  await page.getByRole('button', { name: '⌗ 掃發票' }).click();
+  await page.getByRole('button', { name: '掃發票', exact: true }).click();
   await page.locator('.toast', { hasText: '拍照' }).waitFor({ timeout: 8000 });
   await page.getByRole('button', { name: '返回' }).click();
   await page.getByRole('button', { name: '汽機車', exact: true }).click();

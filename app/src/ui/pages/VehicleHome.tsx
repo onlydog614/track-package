@@ -6,6 +6,7 @@ import { vehicleReminders } from '../../domain/reminders';
 import { fmtDate, money, num } from '../../domain/dates';
 import { useData, useStore } from '../store';
 import { Empty } from '../components/ui';
+import { Icon } from '../components/icons';
 import { FuelAnalysis } from './FuelAnalysis';
 import { CostStats } from './CostStats';
 import { VEXP_LABEL } from './VehicleExpenseForm';
@@ -22,6 +23,10 @@ export function VehicleHome() {
   if (!vehicles.length)
     return (
       <div className="screen">
+        <section className="hero">
+          <h1>汽機車</h1>
+          <p className="hero-sub">加油、保養、費用一次記好</p>
+        </section>
         <Empty
           icon="🚗"
           text="先新增一台車，就可以開始記加油和保養。"
@@ -38,6 +43,9 @@ export function VehicleHome() {
 
   return (
     <div className="screen">
+      <section className="hero">
+        <h1>汽機車</h1>
+        <p className="hero-sub">{v.name}，今天要記什麼？</p>
       <div className="vehicle-switch" role="tablist" aria-label="選擇車輛">
         {vehicles.map((x) => (
           <button
@@ -54,18 +62,19 @@ export function VehicleHome() {
           ＋ 車輛
         </button>
       </div>
+      </section>
 
       <Dashboard v={v} />
 
-      <div className="quick-actions">
-        <button className="qa fuel" onClick={() => push({ name: 'fuelForm', vehicleId: v.id })}>
-          <span aria-hidden>⛽</span>加油
+      <div className="round-actions">
+        <button onClick={() => push({ name: 'fuelForm', vehicleId: v.id })}>
+          <span className="round">{Icon.fuel()}</span>加油
         </button>
-        <button className="qa service" onClick={() => push({ name: 'serviceForm', vehicleId: v.id })}>
-          <span aria-hidden>🔧</span>保養維修
+        <button onClick={() => push({ name: 'serviceForm', vehicleId: v.id })}>
+          <span className="round">{Icon.wrench()}</span>保養維修
         </button>
-        <button className="qa other" onClick={() => push({ name: 'vexpForm', vehicleId: v.id })}>
-          <span aria-hidden>🧾</span>其他費用
+        <button onClick={() => push({ name: 'vexpForm', vehicleId: v.id })}>
+          <span className="round">{Icon.coins()}</span>其他費用
         </button>
       </div>
 
@@ -100,7 +109,7 @@ function Dashboard({ v }: { v: Vehicle }) {
   if (!data) return <div className="card dash" />;
   const reminders = vehicleReminders(v, data.odo);
   return (
-    <section className="card dash">
+    <section className="card dash lift">
       <div className="dash-top">
         <div className={data.last ? 'gauge' : 'gauge empty'} aria-label="上次油耗">
           <strong>{data.last ?? '--'}</strong>

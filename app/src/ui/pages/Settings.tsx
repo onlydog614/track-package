@@ -99,7 +99,11 @@ export function Settings() {
 
   return (
     <div className="screen">
-      <section className="card">
+      <section className="hero">
+        <h1>設定</h1>
+        <p className="hero-sub">資料只存在這支手機，記得定期備份</p>
+      </section>
+      <section className="card lift">
         <div className="card-title">
           <h2>車輛</h2>
           <button className="btn small primary" onClick={() => push({ name: 'vehicleForm' })}>

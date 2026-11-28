@@ -5,6 +5,7 @@ import { shortMerchant } from '../../domain/categorize';
 import { fmtDate, fmtMonth, money, shiftMonth, thisMonth } from '../../domain/dates';
 import { useData, useStore } from '../store';
 import { Empty, MonthPicker } from '../components/ui';
+import { Icon } from '../components/icons';
 
 export function InvoiceHome() {
   const { push, bump, toast } = useStore();
@@ -55,8 +56,8 @@ export function InvoiceHome() {
   const importBtn = (
     <>
       <input ref={fileRef} type="file" accept=".csv,.txt,text/csv,text/plain" hidden onChange={(e) => { onImport(e.target.files?.[0]); e.target.value = ''; }} aria-label="選擇 CSV 檔" />
-      <button className="btn primary" onClick={() => fileRef.current?.click()}>
-        📥 匯入發票 CSV
+      <button onClick={() => fileRef.current?.click()}>
+        <span className="round">{Icon.import()}</span>匯入 CSV
       </button>
     </>
   );
@@ -85,9 +86,12 @@ export function InvoiceHome() {
 
   return (
     <div className="screen">
-      <MonthPicker month={m} onChange={(x) => { setMonth(x); setCat(undefined); }} label={fmtMonth(m)} />
+      <section className="hero">
+        <h1>發票</h1>
+        <MonthPicker month={m} onChange={(x) => { setMonth(x); setCat(undefined); }} label={fmtMonth(m)} />
+      </section>
 
-      <section className="card total-card">
+      <section className="card total-card lift">
         <span className="muted">本月發票花費</span>
         <strong className="big-num">{money(total)}</strong>
         {prevTotal > 0 && (
@@ -122,18 +126,18 @@ export function InvoiceHome() {
         </section>
       )}
 
-      <div className="action-row">
-        {importBtn}
-        <button className="btn primary" onClick={() => push({ name: 'expenseForm', scan: true })}>
-          ⌗ 掃發票
+      <div className="round-actions four">
+        <button onClick={() => push({ name: 'expenseForm', scan: true })}>
+          <span className="round">{Icon.scan()}</span>掃發票
         </button>
-        <button className="btn" onClick={() => push({ name: 'expenseForm' })}>
-          📷 記一筆／拍發票
+        <button onClick={() => push({ name: 'expenseForm' })}>
+          <span className="round">{Icon.camera()}</span>記一筆
+        </button>
+        {importBtn}
+        <button onClick={() => push({ name: 'importHelp' })}>
+          <span className="round">{Icon.help()}</span>CSV 說明
         </button>
       </div>
-      <button className="link center-block" onClick={() => push({ name: 'importHelp' })}>
-        如何取得發票 CSV？
-      </button>
 
       {!data.cur.length ? (
         <Empty icon="🧾" text={monthList.length ? '這個月沒有發票。' : '匯入財政部寄來的消費明細 CSV，就會自動分類統計。'} />
