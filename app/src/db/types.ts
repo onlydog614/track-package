@@ -10,6 +10,8 @@ export interface Vehicle {
   plate?: string;
   vin?: string;
   fuelType: FuelType;
+  /** 常去中油自助加油站（單價自動扣自助折扣） */
+  selfService?: boolean;
   manualOdometer?: number;
   insuranceDue?: string; // YYYY-MM-DD
   inspectionDue?: string;

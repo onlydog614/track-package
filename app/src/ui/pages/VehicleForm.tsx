@@ -94,6 +94,17 @@ export function VehicleForm({ id }: { id?: string }) {
         <Field group label="油品">
           <Chips<FuelType> name="油品" value={v.fuelType} onChange={(t) => set('fuelType', t)} options={FUELS} />
         </Field>
+        <Field group label="常去加油" hint="記加油時自動帶入中油當週價格">
+          <Chips<'full' | 'self'>
+            name="常去加油"
+            value={v.selfService ? 'self' : 'full'}
+            onChange={(t) => set('selfService', t === 'self')}
+            options={[
+              { value: 'full', label: '中油' },
+              { value: 'self', label: '中油自助' },
+            ]}
+          />
+        </Field>
         <Field label="目前里程（公里）" hint="之後記加油、保養時會自動更新">
           <NumInput value={odo} onChange={(x) => { setOdo(x); setOdoTouched(true); }} placeholder="例如 78563" ariaLabel="目前里程" />
         </Field>

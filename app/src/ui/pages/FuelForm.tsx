@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import type { FuelLog, FuelType } from '../../db/types';
-import { priceFor, type FuelPriceWeek } from '../../domain/fuelPrices';
+import { nextWeekChange, priceFor, type FuelPriceWeek, type PriceInfo } from '../../domain/fuelPrices';
 import { loadFuelPrices } from '../fuelPrices';
 import { computeSegments, sortLogs } from '../../domain/fuel';
 import { fmtDate, today, num } from '../../domain/dates';
@@ -29,13 +29,17 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const [fuelType, setFuelType] = useState<FuelType>('95');
   const [priceHistory, setPriceHistory] = useState<FuelPriceWeek[]>([]);
   const priceTouched = useRef(!!id);
-  const officialRef = useRef<{ price: number; effective: string } | null>(null);
+  const officialRef = useRef<PriceInfo | null>(null);
+  const [selfService, setSelfService] = useState(false);
 
   useEffect(() => {
     repo.listFuel(vehicleId).then(async (logs) => {
       const v = await repo.getVehicle(vehicleId);
       const sorted = sortLogs(logs);
-      if (v) setFuelType(v.fuelType);
+      if (v) {
+        setFuelType(v.fuelType);
+        setSelfService(!!v.selfService);
+      }
       setStations([...new Set(logs.map((l) => l.station).filter(Boolean) as string[])]);
       if (id) {
         const f = logs.find((l) => l.id === id);
@@ -68,7 +72,8 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   }, []);
 
   // 中油當週牌價：新增時自動帶入（使用者自己改過單價就不再覆蓋）
-  const official = priceFor(priceHistory, fuelType, date);
+  const official = priceFor(priceHistory, fuelType, date, selfService);
+  const nextWeek = nextWeekChange(priceHistory, fuelType, date);
   officialRef.current = official;
   useEffect(() => {
     if (!official || priceTouched.current) return;
@@ -161,7 +166,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
           {official && (
             <>
               <br />
-              中油 {FUEL_LABEL[fuelType]} 牌價 {official.price} 元（{fmtDate(official.effective).slice(5)} 起）
+              {official.selfService ? '中油自助' : '中油'} {FUEL_LABEL[fuelType]} {official.price} 元（{fmtDate(official.effective).slice(5)} 起{official.selfService ? `，牌價 ${official.listPrice}` : ''}）
               {toNum(price) !== official.price && (
                 <button
                   className="link"
@@ -174,6 +179,12 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
                   套用牌價
                 </button>
               )}
+            </>
+          )}
+          {nextWeek && (
+            <>
+              <br />
+              下週（{fmtDate(nextWeek.effective).slice(5)} 起）{nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)} 元`}
             </>
           )}
         </p>

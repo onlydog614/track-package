@@ -566,7 +566,7 @@ await check('記加油自動帶入中油當週牌價', async () => {
   const t = new Date();
   const monday = new Date(t.getTime() - ((t.getDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
   await ctx4.route('**/fuel-prices.json', (r) =>
-    r.fulfill({ json: { source: '台灣中油', history: [{ effective: monday, prices: { '92': 31.2, '95': 32.7, '98': 34.7, diesel: 29.9 } }] } }),
+    r.fulfill({ json: { source: '台灣中油', history: [{ effective: monday, prices: { '92': 31.2, '95': 32.7, '98': 34.7, diesel: 29.9 } }, { effective: new Date(Date.parse(monday) + 7 * 86400000).toISOString().slice(0, 10), prices: { '92': 31.4, '95': 32.9, '98': 34.9, diesel: 29.9 } }] } }),
   );
   const p4 = await ctx4.newPage();
   p4.setDefaultTimeout(5000);
@@ -574,16 +574,19 @@ await check('記加油自動帶入中油當週牌價', async () => {
   await p4.getByRole('button', { name: '＋ 新增車輛' }).click();
   await p4.getByPlaceholder('例如：福斯、小白、機車').fill('福斯');
   await p4.getByRole('radio', { name: '98' }).click();
+  await p4.getByRole('radio', { name: '中油自助' }).click();
   await p4.locator('.save-bar button').click();
   await p4.getByRole('button', { name: '加油', exact: true }).click();
-  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '34.7');
-  await p4.getByText('中油 98 牌價 34.7 元').waitFor();
+  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '33.9');
+  await p4.getByText('中油自助 98 33.9 元').waitFor();
+  await p4.getByText('牌價 34.7').waitFor();
+  await p4.getByText(/下週（.*起）漲 0.2 元/).waitFor();
   await p4.getByLabel('金額', { exact: true }).fill('1000');
   const l = await p4.getByLabel('公升', { exact: true }).inputValue();
-  if (l !== '28.818') throw new Error('公升應為 28.818，實際 ' + l);
-  await p4.getByLabel('單價', { exact: true }).fill('33.9');
+  if (l !== '29.499') throw new Error('公升應為 29.499，實際 ' + l);
+  await p4.getByLabel('單價', { exact: true }).fill('33');
   await p4.getByRole('button', { name: '套用牌價' }).click();
-  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '34.7');
+  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '33.9');
   await ctx4.close();
 });
 
