@@ -61,7 +61,8 @@ export function InvoiceHome() {
     </>
   );
 
-  if (!data || !months) return null;
+  if (!data) return <p className="muted center">讀取中…</p>;
+  const monthList = months ?? [];
 
   const counted = data.cur.filter(isCounted);
   const reimb = data.cur.filter((e) => e.reimbursed);
@@ -135,7 +136,7 @@ export function InvoiceHome() {
       </button>
 
       {!data.cur.length ? (
-        <Empty icon="🧾" text={months.length ? '這個月沒有發票。' : '匯入財政部寄來的消費明細 CSV，就會自動分類統計。'} />
+        <Empty icon="🧾" text={monthList.length ? '這個月沒有發票。' : '匯入財政部寄來的消費明細 CSV，就會自動分類統計。'} />
       ) : (
         <>
           <section className="card">

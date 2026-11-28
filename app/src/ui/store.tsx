@@ -187,12 +187,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 }
 
 /** 讀取資料，任何寫入（bump）後自動重新讀取 */
+/** 把讀取資料的錯誤顯示在畫面上（避免整頁空白、看不出原因） */
+export function reportError(e: unknown) {
+  const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  window.dispatchEvent(new CustomEvent('tp:error', { detail: msg }));
+}
+
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []): T | undefined {
   const { rev } = useStore();
   const [data, setData] = useState<T>();
   useEffect(() => {
     let alive = true;
-    load().then((d) => alive && setData(d));
+    load().then(
+      (d) => alive && setData(d),
+      (e) => reportError(e),
+    );
     return () => {
       alive = false;
     };
