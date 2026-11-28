@@ -16,3 +16,8 @@ React + TypeScript + Vite 建 PWA，資料存在本機 IndexedDB；v1.0 以 Capa
 ## 後果
 - iOS 打包前需處理儲存層（IndexedDB → SQLite），所以資料存取要包一層 repository，不要在元件中直接呼叫 Dexie
 - 必須提供匯出備份，避免瀏覽器清資料造成遺失
+
+## 補充（2026-11-28）：拍照辨識
+
+- 電子發票 QR 在手機上直接解碼（jsQR），不需網路，任何環境都可用。
+- 傳統發票、收據與「判斷不出分類」時改用 Claude，透過 claude.ai Artifact 的 `sample` 能力，用的是使用者自己的 Claude 額度；只有在 claude.ai 內開啟時才有，其他環境自動隱藏。打包 iOS 時需改接 Claude API（`src/ui/claude.ts` 一個檔案）。

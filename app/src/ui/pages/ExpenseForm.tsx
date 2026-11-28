@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
-import type { Expense } from '../../db/types';
-import { CATEGORIES, shortMerchant } from '../../domain/categorize';
+import type { Expense, InvoiceItem } from '../../db/types';
+import { CATEGORIES, categorize, shortMerchant } from '../../domain/categorize';
+import { isLeftQr, parseEinvoiceQr } from '../../domain/einvoiceQr';
+import { readQrCodes, shrinkForAi } from '../scan';
+import { aiCategory, aiReadReceipt, getSample } from '../claude';
 import { fmtDate, money, today } from '../../domain/dates';
 import { useStore } from '../store';
 import { Chips, Field, NumInput, PageHeader, SaveBar, Toggle, toNum } from '../components/ui';
@@ -12,14 +15,26 @@ export function ExpenseForm({ id }: { id?: string }) {
   const [date, setDate] = useState(today());
   const [amount, setAmount] = useState('');
   const [merchant, setMerchant] = useState('');
-  const [category, setCategory] = useState('餐飲');
+  const [category, setCategory] = useState('其他');
+  const [catTouched, setCatTouched] = useState(!!id);
+  const [catSource, setCatSource] = useState<'rule' | 'ai' | 'scan' | null>(null);
   const [note, setNote] = useState('');
   const [applyAll, setApplyAll] = useState(false);
   const [reimbursed, setReimbursed] = useState(false);
   const [sameCount, setSameCount] = useState(0);
   const [loaded, setLoaded] = useState(!id);
+  // 拍照辨識得到的資料
+  const [items, setItems] = useState<InvoiceItem[]>([]);
+  const [invoiceNo, setInvoiceNo] = useState('');
+  const [sellerTaxId, setSellerTaxId] = useState('');
+  const [buyerId, setBuyerId] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [aiOk, setAiOk] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const aiSeq = useRef(0);
 
   useEffect(() => {
+    getSample().then((s) => setAiOk(!!s));
     if (!id) return;
     repo.listExpenses().then((all) => {
       const x = all.find((y) => y.id === id);
@@ -31,10 +46,114 @@ export function ExpenseForm({ id }: { id?: string }) {
       setCategory(x.category);
       setNote(x.note ?? '');
       setReimbursed(!!x.reimbursed);
+      setItems(x.items);
+      setInvoiceNo(x.invoiceNo ?? '');
+      setSellerTaxId(x.sellerTaxId ?? '');
       if (x.source === 'csv') repo.sameMerchantExpenses(shortMerchant(x.merchant), x.category).then((a) => setSameCount(a.length));
       setLoaded(true);
     });
   }, [id]);
+
+  // 自動判斷分類：使用者沒自己點過分類時，依店家與品項即時套規則
+  useEffect(() => {
+    if (catTouched || catSource === 'ai' || catSource === 'scan') return;
+    if (!merchant.trim() && !items.length && !note.trim()) return;
+    repo.listRules().then((rules) => {
+      setCategory(categorize(merchant, [...items, ...(note ? [{ name: note, subtotal: 0 }] : [])], rules));
+      setCatSource('rule');
+    });
+  }, [merchant, items, note, catTouched, catSource]);
+
+  // 規則判斷不出來（其他）時，停止輸入 0.8 秒後請 Claude 判斷
+  useEffect(() => {
+    if (catTouched || category !== '其他' || !merchant.trim() || !aiOk || catSource === 'scan') return;
+    const seq = ++aiSeq.current;
+    const t = setTimeout(async () => {
+      setBusy('Claude 判斷分類中…');
+      const c = await aiCategory(merchant, items.map((i) => i.name), note);
+      if (seq !== aiSeq.current) return;
+      setBusy(null);
+      if (c && !catTouched) {
+        setCategory(c);
+        setCatSource('ai');
+      }
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [merchant, note, category, aiOk, catTouched]);
+
+  const pickCategory = (c: string) => {
+    setCategory(c);
+    setCatTouched(true);
+  };
+
+  const onPhoto = async (file?: File) => {
+    if (!file) return;
+    setBusy('讀取 QR Code…');
+    try {
+      const codes = await readQrCodes(file);
+      const left = codes.find(isLeftQr);
+      const right = codes.find((c) => c.startsWith('**')) ?? '';
+      const qr = left ? parseEinvoiceQr(left, right) : null;
+      let filled = false;
+      let name = '';
+      if (qr) {
+        if (await repo.findByInvoiceNo(qr.invoiceNo)) {
+          setBusy(null);
+          toast(`發票 ${qr.invoiceNo} 已經記過了`);
+          return;
+        }
+        setInvoiceNo(qr.invoiceNo);
+        setDate(qr.date);
+        setAmount(String(qr.totalAmount));
+        setSellerTaxId(qr.sellerId);
+        setBuyerId(qr.buyerId);
+        if (qr.buyerId) setReimbursed(true);
+        const its = qr.items.map((i) => ({ name: i.name, subtotal: i.subtotal }));
+        setItems(its);
+        name = (await repo.merchantByTaxId(qr.sellerId)) ?? '';
+        if (name) setMerchant(name);
+        filled = true;
+      }
+      // 傳統發票、收據，或 QR 沒有店名時，請 Claude 看照片
+      if ((!qr || !name) && aiOk) {
+        setBusy(qr ? 'Claude 讀取店名中…' : '沒有找到電子發票 QR，請 Claude 辨識照片中…');
+        const r = await aiReadReceipt(await shrinkForAi(file), today());
+        if (r) {
+          if (r.merchant && !name) setMerchant(r.merchant);
+          if (!qr) {
+            if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) setDate(r.date);
+            if (r.amount && r.amount > 0) setAmount(String(Math.round(r.amount)));
+            if (r.invoiceNo && /^[A-Z]{2}\d{8}$/.test(r.invoiceNo)) {
+              if (await repo.findByInvoiceNo(r.invoiceNo)) {
+                setBusy(null);
+                toast(`發票 ${r.invoiceNo} 已經記過了`);
+                return;
+              }
+              setInvoiceNo(r.invoiceNo);
+            }
+            if (r.items?.length) setItems(r.items.filter((i) => i.name).map((i) => ({ name: i.name, subtotal: Number(i.subtotal) || 0 })));
+            if (r.sellerTaxId && /^\d{8}$/.test(r.sellerTaxId)) setSellerTaxId(r.sellerTaxId);
+            if (r.buyerTaxId && /^\d{8}$/.test(r.buyerTaxId)) {
+              setBuyerId(r.buyerTaxId);
+              setReimbursed(true);
+            }
+          }
+          if (r.category && (CATEGORIES as readonly string[]).includes(r.category) && !catTouched) {
+            setCategory(r.category);
+            setCatSource('scan');
+          }
+          filled = true;
+        }
+      }
+      setBusy(null);
+      if (!filled) toast(aiOk ? '辨識不出內容，請手動輸入' : '找不到電子發票 QR Code，請拍清楚左下角的 QR，或手動輸入');
+      else toast(qr ? '已讀取電子發票，請確認後儲存' : '已辨識，請確認金額後儲存');
+    } catch (err) {
+      setBusy(null);
+      toast('照片讀取失敗：' + (err as Error).message);
+    }
+  };
 
   const isCsv = e?.source === 'csv';
   const keyword = shortMerchant(merchant);
@@ -44,6 +163,7 @@ export function ExpenseForm({ id }: { id?: string }) {
     if (!isCsv) {
       if (!Number.isFinite(A) || A <= 0) return toast('請輸入金額');
       if (!merchant.trim()) return toast('請輸入店家或用途');
+      if (!id && invoiceNo && (await repo.findByInvoiceNo(invoiceNo))) return toast(`發票 ${invoiceNo} 已經記過了`);
     }
     if (isCsv && e && category !== e.category && applyAll) {
       const n = await repo.setMerchantCategory(keyword, category, e.category);
@@ -55,17 +175,20 @@ export function ExpenseForm({ id }: { id?: string }) {
     }
     window.dispatchEvent(new CustomEvent('tp:month', { detail: date.slice(0, 7) }));
     await repo.saveExpense({
-      ...(e ?? { status: '開立', items: [], source: 'manual' as const }),
+      ...(e ?? { status: '開立', source: 'manual' as const }),
       id,
       date,
       amount: A,
       merchant: merchant.trim(),
       category,
+      items,
+      invoiceNo: invoiceNo || e?.invoiceNo || undefined,
+      sellerTaxId: sellerTaxId || e?.sellerTaxId || undefined,
       note: note.trim() || undefined,
       reimbursed: reimbursed || undefined,
     });
     bump();
-    toast(reimbursed ? '已儲存・標記為報帳，不算進花費' : '已儲存');
+    toast(reimbursed ? '已儲存・標記為報帳，不算進花費' : `已儲存・${category}`);
     pop();
   };
 
@@ -79,10 +202,23 @@ export function ExpenseForm({ id }: { id?: string }) {
     pop();
   };
 
+  const catHint =
+    busy === 'Claude 判斷分類中…'
+      ? busy
+      : catTouched
+        ? undefined
+        : catSource === 'ai'
+          ? 'Claude 判斷，點選可修改'
+          : catSource === 'scan'
+            ? '依照片判斷，點選可修改'
+            : catSource === 'rule'
+              ? '依店家／品項自動判斷，點選可修改'
+              : '輸入店家後自動判斷';
+
   if (!loaded) return null;
   return (
     <div className="page">
-      <PageHeader title={id ? (isCsv ? '發票明細' : '消費紀錄') : '手動記一筆'} right={id && <button className="icon-btn" onClick={remove} aria-label="刪除">🗑</button>} />
+      <PageHeader title={id ? (isCsv ? '發票明細' : '消費紀錄') : '記一筆'} right={id && <button className="icon-btn" onClick={remove} aria-label="刪除">🗑</button>} />
       <div className="form">
         {isCsv && e ? (
           <section className="card inset">
@@ -105,21 +241,69 @@ export function ExpenseForm({ id }: { id?: string }) {
           </section>
         ) : (
           <>
+            {!id && (
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  aria-label="選擇發票照片"
+                  onChange={(ev) => {
+                    onPhoto(ev.target.files?.[0]);
+                    ev.target.value = '';
+                  }}
+                />
+                <button className="scan-btn" onClick={() => fileRef.current?.click()} disabled={!!busy && busy !== 'Claude 判斷分類中…'}>
+                  <span aria-hidden>📷</span>
+                  <span>
+                    <strong>拍發票／收據自動填入</strong>
+                    <small>{aiOk ? '電子發票讀 QR Code；傳統發票、收據由 Claude 辨識' : '讀取電子發票 QR Code'}</small>
+                  </span>
+                </button>
+                {busy && busy !== 'Claude 判斷分類中…' && <p className="busy" role="status">{busy}</p>}
+              </>
+            )}
             <div className="two">
               <Field label="金額">
-                <NumInput value={amount} onChange={setAmount} placeholder="元" ariaLabel="金額" autoFocus={!id} />
+                <NumInput value={amount} onChange={setAmount} placeholder="元" ariaLabel="金額" />
               </Field>
               <Field label="日期">
                 <input className="input" type="date" value={date} onChange={(ev) => setDate(ev.target.value)} />
               </Field>
             </div>
             <Field label="店家 / 用途">
-              <input className="input" value={merchant} onChange={(ev) => setMerchant(ev.target.value)} placeholder="例如：早餐店、紅包" />
+              <input
+                className="input"
+                value={merchant}
+                onChange={(ev) => {
+                  setMerchant(ev.target.value);
+                  if (catSource === 'ai') setCatSource(null);
+                }}
+                placeholder="例如：早餐店、紅包"
+              />
             </Field>
+            {(invoiceNo || items.length > 0) && (
+              <section className="card inset">
+                {invoiceNo && <div className="kv"><span>發票號碼</span><strong>{invoiceNo}</strong></div>}
+                {sellerTaxId && <div className="kv"><span>賣方統編</span><strong>{sellerTaxId}</strong></div>}
+                {buyerId && <div className="kv"><span>買方統編</span><strong>{buyerId}（已設為報帳）</strong></div>}
+                {items.length > 0 && (
+                  <ul className="inv-items">
+                    {items.map((i, k) => (
+                      <li key={k}>
+                        <span>{i.name}</span>
+                        <span>{money(i.subtotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
           </>
         )}
-        <Field group label="分類">
-          <Chips name="分類" value={category} onChange={setCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
+        <Field group label="分類" hint={catHint}>
+          <Chips name="分類" value={category} onChange={pickCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
         </Field>
         {isCsv && e && category !== e.category && (
           <Toggle

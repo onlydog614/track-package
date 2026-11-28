@@ -528,3 +528,22 @@ details[open] > *:not(summary) { margin-top: 8px; }
 .cand .row-main strong { white-space: normal; }
 .cand-actions { display: flex; gap: 6px; flex: none; }
 .cand-actions .btn { padding-inline: 12px; }
+
+.scan-btn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  border: 2px dashed var(--accent);
+  background: var(--accent-soft);
+  color: var(--fg);
+  text-align: left;
+}
+.scan-btn > span:first-child { font-size: 30px; }
+.scan-btn strong { display: block; font-size: 17px; color: var(--accent); }
+.scan-btn small { display: block; font-size: 13px; color: var(--muted); }
+.scan-btn:disabled { opacity: 0.6; }
+.busy { margin: -4px 0 0; font-size: 14px; color: var(--accent); }

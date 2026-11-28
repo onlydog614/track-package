@@ -142,6 +142,17 @@ export async function saveExpense(e: Omit<Expense, 'id'> & { id?: string }) {
   await db.expenses.put(full);
   return full;
 }
+export async function findByInvoiceNo(invoiceNo: string) {
+  return db.expenses.where('invoiceNo').equals(invoiceNo).first();
+}
+
+/** 用賣方統編找之前發票的店名（掃 QR 時補店名） */
+export async function merchantByTaxId(taxId: string): Promise<string | null> {
+  if (!taxId) return null;
+  const hit = await db.expenses.filter((e) => e.sellerTaxId === taxId && !!e.merchant).first();
+  return hit ? hit.merchant : null;
+}
+
 export async function deleteExpense(id: string) {
   await db.expenses.delete(id);
 }
