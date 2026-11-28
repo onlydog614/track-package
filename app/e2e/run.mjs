@@ -418,10 +418,10 @@ await check('拍電子發票：讀 QR 自動填入、用統編找店名、自動
   await expectText('CC12345678');
   const m = await page.getByPlaceholder('例如：早餐店、紅包').inputValue();
   if (!m.includes('蝦皮')) throw new Error('店名應由統編找到，實際 ' + m);
-  await page.getByRole('radio', { name: '交通-加油', exact: true, checked: true }).waitFor();
+  if (await page.getByRole('radio', { name: '交通-加油' }).count()) throw new Error('新增時不應顯示分類');
   await shot('scan-einvoice');
   await save();
-  await toast('已儲存');
+  await toast('分類：交通-加油');
   await expectText('2026 年 10 月');
 });
 
@@ -451,14 +451,13 @@ await check('手動輸入店家自動判斷分類', async () => {
   await page.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
   await page.getByLabel('金額', { exact: true }).fill('60');
   await page.getByPlaceholder('例如：早餐店、紅包').fill('85度C咖啡');
-  await page.getByRole('radio', { name: '餐飲', checked: true }).waitFor();
-  await expectText('依店家／品項自動判斷');
-  await page.getByPlaceholder('例如：早餐店、紅包').fill('中華電信');
-  await page.getByRole('radio', { name: '電信', checked: true }).waitFor();
+  await save();
+  await toast('分類：餐飲');
+  // 已存的紀錄可以修正分類
+  await page.locator('.row', { hasText: '85度C咖啡' }).click();
   await page.getByRole('radio', { name: '娛樂' }).click();
-  await page.getByPlaceholder('例如：早餐店、紅包').fill('中華電信門市');
-  await page.getByRole('radio', { name: '娛樂', checked: true }).waitFor();
-  await page.getByRole('button', { name: '返回' }).click();
+  await save();
+  await page.locator('.row', { hasText: '85度C咖啡' }).locator('.tag.cat', { hasText: '娛樂' }).waitFor();
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
@@ -496,17 +495,16 @@ await check('Claude 辨識傳統發票照片、判斷分類（模擬 claude.ai �
   await p2.locator('.toast', { hasText: '已辨識' }).waitFor();
   const amt = await p2.getByLabel('金額', { exact: true }).inputValue();
   if (amt !== '3800') throw new Error('金額應為 3800，實際 ' + amt);
-  await p2.getByRole('radio', { name: '車輛-保養', checked: true }).waitFor();
   await p2.getByText('XY00001234').waitFor();
   await p2.screenshot({ path: path.join(out, 'scan-ai.png'), fullPage: true });
   await p2.locator('.save-bar button').click();
-  await p2.locator('.toast', { hasText: '已儲存' }).waitFor();
+  await p2.locator('.toast', { hasText: '分類：車輛-保養' }).waitFor();
   // 規則判斷不出來的店家交給 Claude
   await p2.getByRole('button', { name: '📷 記一筆／拍發票' }).click();
   await p2.getByLabel('金額', { exact: true }).fill('80');
   await p2.getByPlaceholder('例如：早餐店、紅包').fill('王小姐');
-  await p2.getByRole('radio', { name: '餐飲', checked: true }).waitFor({ timeout: 4000 });
-  await p2.getByText('Claude 判斷，點選可修改').waitFor();
+  await p2.locator('.save-bar button').click();
+  await p2.locator('.toast', { hasText: '分類：餐飲' }).waitFor();
   await ctx2.close();
 });
 
@@ -549,10 +547,9 @@ await check('即時掃描：相機對準電子發票 QR 就自動讀取（模擬
   await p3.getByText('DD12345678').waitFor();
   if (await p3.getByRole('dialog', { name: '掃描發票 QR Code' }).count()) throw new Error('掃描畫面沒有關閉');
   await p3.getByPlaceholder('例如：早餐店、紅包').fill('全家');
-  await p3.getByRole('radio', { name: '日用', checked: true }).waitFor();
   await p3.screenshot({ path: path.join(out, 'scan-live.png'), fullPage: true });
   await p3.locator('.save-bar button').click();
-  await p3.locator('.toast', { hasText: '已儲存' }).waitFor();
+  await p3.locator('.toast', { hasText: '分類：日用' }).waitFor();
   await ctx3.close();
 });
 

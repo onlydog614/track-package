@@ -196,6 +196,15 @@ export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
       pop();
       return;
     }
+    // 新增時分類全部自動判斷：規則 → 判斷不出來再問 Claude
+    let finalCat = category;
+    if (!id && !catTouched) {
+      if (catSource !== 'ai' && catSource !== 'scan') {
+        const rules = await repo.listRules();
+        finalCat = categorize(merchant, [...items, ...(note ? [{ name: note, subtotal: 0 }] : [])], rules);
+      }
+      if (finalCat === '其他' && aiOk) finalCat = (await aiCategory(merchant, items.map((i) => i.name), note)) ?? '其他';
+    }
     window.dispatchEvent(new CustomEvent('tp:month', { detail: date.slice(0, 7) }));
     await repo.saveExpense({
       ...(e ?? { status: '開立', source: 'manual' as const }),
@@ -203,7 +212,7 @@ export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
       date,
       amount: A,
       merchant: merchant.trim(),
-      category,
+      category: finalCat,
       items,
       invoiceNo: invoiceNo || e?.invoiceNo || undefined,
       sellerTaxId: sellerTaxId || e?.sellerTaxId || undefined,
@@ -211,7 +220,7 @@ export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
       reimbursed: reimbursed || undefined,
     });
     bump();
-    toast(reimbursed ? '已儲存・標記為報帳，不算進花費' : `已儲存・${category}`);
+    toast(reimbursed ? `已儲存・${finalCat}・標記為報帳，不算進花費` : `已儲存・分類：${finalCat}`);
     pop();
   };
 
@@ -224,19 +233,6 @@ export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
     toast('已刪除');
     pop();
   };
-
-  const catHint =
-    busy === 'Claude 判斷分類中…'
-      ? busy
-      : catTouched
-        ? undefined
-        : catSource === 'ai'
-          ? 'Claude 判斷，點選可修改'
-          : catSource === 'scan'
-            ? '依照片判斷，點選可修改'
-            : catSource === 'rule'
-              ? '依店家／品項自動判斷，點選可修改'
-              : '輸入店家後自動判斷';
 
   if (!loaded) return null;
   return (
@@ -337,9 +333,12 @@ export function ExpenseForm({ id, scan }: { id?: string; scan?: boolean }) {
             )}
           </>
         )}
-        <Field group label="分類" hint={catHint}>
-          <Chips name="分類" value={category} onChange={pickCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
-        </Field>
+        {/* 新增時不顯示分類，全部自動判斷；已存的紀錄才可修正分類 */}
+        {id && (
+          <Field group label="分類" hint="判斷錯了可以點選修正">
+            <Chips name="分類" value={category} onChange={pickCategory} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
+          </Field>
+        )}
         {isCsv && e && category !== e.category && (
           <Toggle
             checked={applyAll}
