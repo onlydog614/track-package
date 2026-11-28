@@ -4,7 +4,7 @@ name: 部署網頁版
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/relaxed-keller-gri9m4]
     paths: ['app/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
