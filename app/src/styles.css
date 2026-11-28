@@ -720,3 +720,22 @@ h1, h2 { font-weight: 800; }
 .imp { padding-block: 8px; border-bottom: 1px solid var(--line); }
 .imp.warn strong { color: var(--warn); }
 .warn-text { color: var(--warn) !important; white-space: normal !important; }
+
+/* ===== 風格切換（設定 → 外觀）：只換配色，版面相同 ===== */
+:root[data-style='classic'] { --hero: #2f5d8a; --hero-fg: #ffffff; --accent: #2f5d8a; --accent-fg: #ffffff; --accent-soft: #e1ebf5; --navy: #17324f; --navy-fg: #ffffff; --bg: #eef2f6; --surface-2: #f5f7fa; --line: #d9e0e8; --fg: #17212b; --muted: #5d6b7a; }
+:root[data-style='mint'] { --hero: #2fa58a; --hero-fg: #ffffff; --accent: #ff8a3d; --accent-fg: #ffffff; --accent-soft: #ffeadb; --navy: #0f5c4c; --navy-fg: #ffffff; --bg: #eff5f2; --surface-2: #f4f8f6; --line: #dbe7e1; --fg: #15231e; --muted: #5b6d66; }
+:root[data-style='mono'] { --hero: #e9e9eb; --hero-fg: #1c1d20; --accent: #2b2d31; --accent-fg: #ffffff; --accent-soft: #e4e4e7; --navy: #2b2d31; --navy-fg: #ffffff; --bg: #f5f5f6; --surface-2: #f2f2f3; --line: #e1e1e4; --fg: #1c1d20; --muted: #6b6d73; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style='classic']:not([data-theme='light']) { --hero: #17324f; --hero-fg: #dbe8f6; --accent: #6fa3d6; --accent-fg: #0b1620; --accent-soft: #1d3247; --navy: #6fa3d6; --navy-fg: #0b1620; --bg: #0f151c; --surface: #18212b; --surface-2: #1f2a36; --line: #2c3a48; --fg: #e6edf4; --muted: #93a3b4; }
+  :root[data-style='mint']:not([data-theme='light']) { --hero: #12392f; --hero-fg: #c9f1e5; --accent: #ff9a5a; --accent-fg: #1c0e04; --accent-soft: #3a2414; --navy: #6fd3b8; --navy-fg: #082a22; --bg: #0e1513; --surface: #17201d; --surface-2: #1f2a26; --line: #2c3a35; --fg: #e8f2ee; --muted: #94a8a0; }
+  :root[data-style='mono']:not([data-theme='light']) { --hero: #25262a; --hero-fg: #f0f0f2; --accent: #f0f0f2; --accent-fg: #18191c; --accent-soft: #2e2f34; --navy: #f0f0f2; --navy-fg: #18191c; --bg: #111214; --surface: #1b1c1f; --surface-2: #232428; --line: #34353a; --fg: #f0f0f2; --muted: #a0a1a7; }
+}
+:root[data-style='classic'][data-theme='dark'] { --hero: #17324f; --hero-fg: #dbe8f6; --accent: #6fa3d6; --accent-fg: #0b1620; --accent-soft: #1d3247; --navy: #6fa3d6; --navy-fg: #0b1620; --bg: #0f151c; --surface: #18212b; --surface-2: #1f2a36; --line: #2c3a48; --fg: #e6edf4; --muted: #93a3b4; }
+:root[data-style='mint'][data-theme='dark'] { --hero: #12392f; --hero-fg: #c9f1e5; --accent: #ff9a5a; --accent-fg: #1c0e04; --accent-soft: #3a2414; --navy: #6fd3b8; --navy-fg: #082a22; --bg: #0e1513; --surface: #17201d; --surface-2: #1f2a26; --line: #2c3a35; --fg: #e8f2ee; --muted: #94a8a0; }
+:root[data-style='mono'][data-theme='dark'] { --hero: #25262a; --hero-fg: #f0f0f2; --accent: #f0f0f2; --accent-fg: #18191c; --accent-soft: #2e2f34; --navy: #f0f0f2; --navy-fg: #18191c; --bg: #111214; --surface: #1b1c1f; --surface-2: #232428; --line: #34353a; --fg: #f0f0f2; --muted: #a0a1a7; }
+
+/* 外觀選擇 */
+.style-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.style-opt { border: 2px solid var(--line); background: var(--surface); border-radius: 16px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; min-height: 84px; }
+.style-opt[aria-checked='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.style-opt i { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); }

@@ -476,6 +476,28 @@ await check('匯入其他 App 的加油紀錄（貼上文字、預覽、重複�
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
+await check('外觀：切換風格與深淺色，重新整理後保留', async () => {
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await page.getByRole('radio', { name: '經典藍' }).click();
+  await page.getByRole('radio', { name: '深色' }).click();
+  const attrs = () => page.evaluate(() => [document.documentElement.dataset.style ?? '', document.documentElement.dataset.theme ?? '']);
+  let [st, th] = await attrs();
+  if (st !== 'classic' || th !== 'dark') throw new Error(`應為 classic/dark，實際 ${st}/${th}`);
+  await page.reload();
+  await page.getByRole('radio', { name: '經典藍', checked: true }).waitFor();
+  [st, th] = await attrs();
+  if (st !== 'classic' || th !== 'dark') throw new Error('重新整理後沒有保留');
+  await shot('style-classic-dark');
+  await page.getByRole('radio', { name: '清新綠' }).click();
+  await page.getByRole('radio', { name: '淺色' }).click();
+  await shot('style-mint');
+  await page.getByRole('radio', { name: '活力黃' }).click();
+  await page.getByRole('radio', { name: '跟隨系統' }).click();
+  [st, th] = await attrs();
+  if (st !== '' || th !== '') throw new Error(`應回到預設，實際 ${st}/${th}`);
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+});
+
 await check('刪除車輛需確認', async () => {
   await page.getByRole('tab', { name: /勁戰/ }).click();
   await page.locator('.odo').click();

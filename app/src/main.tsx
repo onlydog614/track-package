@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
 import './styles.css';
+import { applyAppearance } from './ui/appearance';
+
+applyAppearance();
 
 // 任何未處理的錯誤都顯示在畫面上方，方便回報
 function showError(msg: string) {

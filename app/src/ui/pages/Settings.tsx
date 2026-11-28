@@ -1,3 +1,5 @@
+import { STYLES, currentMode, currentStyle, saveAppearance, type ModeName, type StyleName } from '../appearance';
+import { Chips } from '../components/ui';
 import { useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import { num } from '../../domain/dates';
@@ -11,6 +13,8 @@ export function Settings() {
     return { fuel: b.fuelLogs.length, svc: b.services.length, exp: b.expenses.length, other: b.vehicleExpenses.length };
   });
   const fileRef = useRef<HTMLInputElement>(null);
+  const [style, setStyle] = useState<StyleName>(currentStyle);
+  const [mode, setMode] = useState<ModeName>(currentMode);
   const [backupText, setBackupText] = useState<string>();
   const backupRef = useRef<HTMLTextAreaElement>(null);
 
@@ -125,6 +129,40 @@ export function Settings() {
           ))}
           {!vehicles?.length && <li className="muted">尚未新增車輛</li>}
         </ul>
+      </section>
+
+      <section className="card">
+        <h2>外觀</h2>
+        <div className="style-grid" role="radiogroup" aria-label="風格">
+          {STYLES.map((st) => (
+            <button
+              key={st.value}
+              role="radio"
+              aria-checked={style === st.value}
+              className="style-opt"
+              onClick={() => {
+                setStyle(st.value);
+                saveAppearance(st.value, mode);
+              }}
+            >
+              <i style={{ background: st.swatch }} />
+              {st.label}
+            </button>
+          ))}
+        </div>
+        <Chips<ModeName>
+          name="深淺色"
+          value={mode}
+          onChange={(m) => {
+            setMode(m);
+            saveAppearance(style, m);
+          }}
+          options={[
+            { value: 'system', label: '跟隨系統' },
+            { value: 'light', label: '淺色' },
+            { value: 'dark', label: '深色' },
+          ]}
+        />
       </section>
 
       <section className="card">
