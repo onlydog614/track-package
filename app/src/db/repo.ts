@@ -1,5 +1,7 @@
 /**
  * Repository 層：UI 只透過這裡存取資料（見 docs/decisions/0001）。
+ * 注意：iOS Safari 的 IndexedDB 開 cursor 會出現「UnknownError: Unable to open cursor」，
+ * 所以這裡只用 get / getAll（toArray、bulk 操作），排序與篩選都在 JS 做，不用 orderBy、reverse、first、filter、uniqueKeys。
  * 之後打包 iOS 要換儲存方式時，只需改這個檔案。
  */
 import { AppDB } from './schema';
@@ -27,7 +29,7 @@ export const uid = () =>
 
 // ---------- 車輛 ----------
 export async function listVehicles(): Promise<Vehicle[]> {
-  return db.vehicles.orderBy('createdAt').toArray();
+  return (await db.vehicles.toArray()).sort((a, b) => a.createdAt - b.createdAt);
 }
 export async function getVehicle(id: string) {
   return db.vehicles.get(id);
@@ -39,16 +41,16 @@ export async function saveVehicle(v: Omit<Vehicle, 'id' | 'createdAt'> & Partial
 }
 export async function deleteVehicle(id: string) {
   await db.transaction('rw', [db.vehicles, db.fuelLogs, db.services, db.vehicleExpenses], async () => {
-    await db.fuelLogs.where('vehicleId').equals(id).delete();
-    await db.services.where('vehicleId').equals(id).delete();
-    await db.vehicleExpenses.where('vehicleId').equals(id).delete();
+    await db.fuelLogs.bulkDelete((await listFuel(id)).map((x) => x.id));
+    await db.services.bulkDelete((await listServices(id)).map((x) => x.id));
+    await db.vehicleExpenses.bulkDelete((await listVehicleExpenses(id)).map((x) => x.id));
     await db.vehicles.delete(id);
   });
 }
 
 // ---------- 加油 ----------
 export async function listFuel(vehicleId: string) {
-  return db.fuelLogs.where('vehicleId').equals(vehicleId).toArray();
+  return (await db.fuelLogs.toArray()).filter((x) => x.vehicleId === vehicleId);
 }
 export async function saveFuel(f: Omit<FuelLog, 'id'> & { id?: string }) {
   const full = { ...f, id: f.id ?? uid() } as FuelLog;
@@ -61,7 +63,7 @@ export async function deleteFuel(id: string) {
 
 // ---------- 保養 ----------
 export async function listServices(vehicleId: string) {
-  return db.services.where('vehicleId').equals(vehicleId).toArray();
+  return (await db.services.toArray()).filter((x) => x.vehicleId === vehicleId);
 }
 export async function getService(id: string) {
   return db.services.get(id);
@@ -97,7 +99,7 @@ export async function itemPriceHistory(name: string, vehicleId?: string) {
 
 // ---------- 其他車輛費用 ----------
 export async function listVehicleExpenses(vehicleId: string) {
-  return db.vehicleExpenses.where('vehicleId').equals(vehicleId).toArray();
+  return (await db.vehicleExpenses.toArray()).filter((x) => x.vehicleId === vehicleId);
 }
 export async function saveVehicleExpense(e: Omit<VehicleExpense, 'id'> & { id?: string }) {
   const full = { ...e, id: e.id ?? uid() } as VehicleExpense;
@@ -125,17 +127,15 @@ export async function currentOdometer(v: Vehicle): Promise<number> {
 }
 
 // ---------- 發票 ----------
+const byDateDesc = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
+
 export async function listExpenses(month?: string) {
-  if (!month) return db.expenses.orderBy('date').reverse().toArray();
-  return db.expenses
-    .where('date')
-    .between(`${month}-01`, `${month}-31￿`, true, true)
-    .reverse()
-    .toArray();
+  const all = await db.expenses.toArray();
+  return (month ? all.filter((e) => e.date.startsWith(month)) : all).sort(byDateDesc);
 }
 export async function expenseMonths(): Promise<string[]> {
-  const keys = (await db.expenses.orderBy('date').uniqueKeys()) as string[];
-  return [...new Set(keys.map((k) => k.slice(0, 7)))].sort().reverse();
+  const all = await db.expenses.toArray();
+  return [...new Set(all.map((e) => e.date.slice(0, 7)))].sort().reverse();
 }
 export async function saveExpense(e: Omit<Expense, 'id'> & { id?: string }) {
   const full = { ...e, id: e.id ?? uid() } as Expense;
@@ -143,13 +143,13 @@ export async function saveExpense(e: Omit<Expense, 'id'> & { id?: string }) {
   return full;
 }
 export async function findByInvoiceNo(invoiceNo: string) {
-  return db.expenses.where('invoiceNo').equals(invoiceNo).first();
+  return (await db.expenses.toArray()).find((e) => e.invoiceNo === invoiceNo);
 }
 
 /** 用賣方統編找之前發票的店名（掃 QR 時補店名） */
 export async function merchantByTaxId(taxId: string): Promise<string | null> {
   if (!taxId) return null;
-  const hit = await db.expenses.filter((e) => e.sellerTaxId === taxId && !!e.merchant).first();
+  const hit = (await db.expenses.toArray()).find((e) => e.sellerTaxId === taxId && !!e.merchant);
   return hit ? hit.merchant : null;
 }
 
@@ -169,12 +169,13 @@ export async function importInvoices(invoices: ParsedInvoice[], format: 'mof' | 
   const rules = await listRules();
   const res: ImportResult = { added: 0, updated: 0, skipped: 0 };
   await db.transaction('rw', db.expenses, async () => {
+    const byNo = new Map((await db.expenses.toArray()).filter((e) => e.invoiceNo).map((e) => [e.invoiceNo!, e]));
     for (const inv of invoices) {
       if (!inv.invoiceNo) {
         res.skipped++;
         continue;
       }
-      const existing = await db.expenses.where('invoiceNo').equals(inv.invoiceNo).first();
+      const existing = byNo.get(inv.invoiceNo);
       if (existing) {
         const changed =
           existing.status !== inv.status || existing.amount !== inv.amount || existing.items.length !== inv.items.length;
@@ -188,7 +189,7 @@ export async function importInvoices(invoices: ParsedInvoice[], format: 'mof' | 
         }
         continue;
       }
-      await db.expenses.add({
+      const rec: Expense = {
         id: uid(),
         date: inv.date,
         amount: inv.amount,
@@ -201,7 +202,9 @@ export async function importInvoices(invoices: ParsedInvoice[], format: 'mof' | 
         category: categorize(inv.merchant, inv.items, rules),
         source: 'csv',
         ...seen,
-      });
+      };
+      await db.expenses.add(rec);
+      byNo.set(inv.invoiceNo, rec);
       res.added++;
     }
   });
@@ -231,16 +234,16 @@ export async function listRules(): Promise<CategoryRule[]> {
 
 /** 同店家、原本同分類的發票（改分類時會一起改的範圍） */
 export async function sameMerchantExpenses(keyword: string, fromCategory: string) {
-  return db.expenses.filter((e) => e.merchant.includes(keyword) && e.category === fromCategory).toArray();
+  return (await db.expenses.toArray()).filter((e) => e.merchant.includes(keyword) && e.category === fromCategory);
 }
 
 /** 設定某店家的分類：套用到該店家「原本同分類」的發票，並記住給之後匯入用 */
 export async function setMerchantCategory(keyword: string, category: string, fromCategory?: string): Promise<number> {
-  const existing = await db.rules.where('keyword').equals(keyword).first();
+  const existing = (await db.rules.toArray()).find((r) => r.keyword === keyword);
   await db.rules.put({ id: existing?.id ?? uid(), keyword, category });
-  const targets = await db.expenses
-    .filter((e) => e.merchant.includes(keyword) && (fromCategory === undefined || e.category === fromCategory))
-    .toArray();
+  const targets = (await db.expenses.toArray()).filter(
+    (e) => e.merchant.includes(keyword) && (fromCategory === undefined || e.category === fromCategory),
+  );
   await db.expenses.bulkPut(targets.map((e) => ({ ...e, category })));
   return targets.length;
 }

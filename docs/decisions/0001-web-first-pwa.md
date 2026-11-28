@@ -21,3 +21,8 @@ React + TypeScript + Vite 建 PWA，資料存在本機 IndexedDB；v1.0 以 Capa
 
 - 電子發票 QR 在手機上直接解碼（jsQR），不需網路，任何環境都可用。
 - 傳統發票、收據與「判斷不出分類」時改用 Claude，透過 claude.ai Artifact 的 `sample` 能力，用的是使用者自己的 Claude 額度；只有在 claude.ai 內開啟時才有，其他環境自動隱藏。打包 iOS 時需改接 Claude API（`src/ui/claude.ts` 一個檔案）。
+
+## 補充（2026-11-28）：iOS Safari 的 IndexedDB 限制
+
+- iOS 18 Safari 開 IndexedDB cursor 會出現「UnknownError: Unable to open cursor」，造成發票頁讀不到資料。
+- repository 層因此只用 getAll／get／bulk 操作，排序、篩選、去重都在 JS 做（個人資料量小，效能沒問題）。新增查詢時請沿用這個寫法，不要用 Dexie 的 orderBy、reverse、first、filter、uniqueKeys。
