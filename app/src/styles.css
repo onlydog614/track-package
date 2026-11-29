@@ -1004,3 +1004,7 @@ body::before { background: var(--bg); }
 .round-actions button { gap: 6px; padding: 6px 8px; font-size: 13.5px; white-space: nowrap; }
 .round { width: 30px; height: 30px; border-radius: 8px; }
 .round svg { width: 18px; height: 18px; }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.backup-reminder { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-soft); color: var(--fg); border-radius: 12px; font-size: 13px; text-align: left; }
+.backup-reminder strong { color: var(--warn); white-space: nowrap; }
+.action-row .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

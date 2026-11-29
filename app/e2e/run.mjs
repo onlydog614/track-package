@@ -374,7 +374,12 @@ await check('設定：車輛列表可編輯，改里程', async () => {
 });
 
 await check('設定：匯出備份、清除、貼上還原', async () => {
-  await page.getByRole('button', { name: '⬆ 匯出備份' }).click();
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+  await expectText('還沒備份過資料');
+  await page.getByRole('button', { name: /去備份/ }).click();
+  await expectText('還沒備份過');
+  await page.getByRole('button', { name: /備份到雲端／檔案/ }).click();
+  await page.locator('.tag', { hasText: '上次' }).waitFor();
   const text = await page.locator('#backup-text').inputValue();
   const parsed = JSON.parse(text);
   if (parsed.vehicles.length !== 2) throw new Error('備份車輛數不對');

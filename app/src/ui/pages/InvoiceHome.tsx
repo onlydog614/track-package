@@ -6,6 +6,7 @@ import { fmtDate, fmtMonth, money, shiftMonth, thisMonth } from '../../domain/da
 import { useData, useStore } from '../store';
 import { Empty, HeroTitle, MonthPicker } from '../components/ui';
 import { Icon } from '../components/icons';
+import { BackupReminder } from '../components/BackupReminder';
 
 export function InvoiceHome() {
   const { push, bump, toast } = useStore();
@@ -91,6 +92,7 @@ export function InvoiceHome() {
         <MonthPicker month={m} onChange={(x) => { setMonth(x); setCat(undefined); }} label={fmtMonth(m)} />
       </section>
 
+      <BackupReminder />
       <section className="card total-card lift">
         <span className="muted">本月發票花費</span>
         <strong className="big-num">{money(total)}</strong>

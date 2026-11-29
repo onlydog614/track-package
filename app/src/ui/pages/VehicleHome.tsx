@@ -7,6 +7,7 @@ import { fmtDate, money, num } from '../../domain/dates';
 import { useData, useStore } from '../store';
 import { Empty, HeroTitle } from '../components/ui';
 import { Icon } from '../components/icons';
+import { BackupReminder } from '../components/BackupReminder';
 import { FuelAnalysis } from './FuelAnalysis';
 import { CostStats } from './CostStats';
 import { VEXP_LABEL } from './VehicleExpenseForm';
@@ -64,6 +65,7 @@ export function VehicleHome() {
       </div>
       </section>
 
+      <BackupReminder />
       <Dashboard v={v} />
 
       <div className="round-actions">

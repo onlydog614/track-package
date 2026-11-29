@@ -1,3 +1,6 @@
+import { lastBackup, markBackedUp } from '../backupInfo';
+import { Icon } from '../components/icons';
+import { fmtDate } from '../../domain/dates';
 import { STYLES, currentMode, currentStyle, saveAppearance, type ModeName, type StyleName } from '../appearance';
 import { Chips, HeroTitle } from '../components/ui';
 import { useRef, useState } from 'react';
@@ -16,6 +19,9 @@ export function Settings() {
   const [style, setStyle] = useState<StyleName>(currentStyle);
   const [mode, setMode] = useState<ModeName>(currentMode);
   const [backupText, setBackupText] = useState<string>();
+  const [last, setLast] = useState(lastBackup);
+  const days = last ? Math.floor((Date.now() - last.getTime()) / 86400000) : null;
+  const stale = !last || (days ?? 0) > 30;
   const backupRef = useRef<HTMLTextAreaElement>(null);
 
   const doExport = async () => {
@@ -26,7 +32,9 @@ export function Settings() {
       const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
       if (nav.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: name });
-        toast('已分享備份檔');
+        markBackedUp();
+        setLast(lastBackup());
+        toast('已備份，記得選「儲存到檔案」或雲端硬碟');
         return;
       }
     } catch (e) {
@@ -46,6 +54,8 @@ export function Settings() {
       document.body.appendChild(a);
       a.click();
       a.remove();
+      markBackedUp();
+      setLast(lastBackup());
       toast('已下載備份檔 ' + name);
     }
     setBackupText(data);
@@ -54,6 +64,8 @@ export function Settings() {
   const copyBackup = async () => {
     try {
       await navigator.clipboard.writeText(backupText ?? '');
+      markBackedUp();
+      setLast(lastBackup());
       toast('已複製，可貼到備忘錄或傳給自己保存');
     } catch {
       backupRef.current?.select();
@@ -172,15 +184,18 @@ export function Settings() {
       </section>
 
       <section className="card">
-        <h2>資料備份</h2>
+        <div className="card-title">
+          <h2>資料備份</h2>
+          <span className={stale ? 'tag warn' : 'tag'}>{last ? `上次 ${fmtDate(last.toISOString().slice(0, 10))}${days ? `（${days} 天前）` : '（今天）'}` : '還沒備份過'}</span>
+        </div>
         <p className="muted small">
-          資料只存在這支手機的瀏覽器裡。建議每月匯出一次備份（存到「檔案」或傳到雲端）。
+          資料存在這支手機裡。按「備份到雲端」會打開分享選單，選<strong>「儲存到檔案」</strong>，再選 <strong>iCloud 雲碟</strong>或 <strong>Google 雲端硬碟</strong>（需先裝 Google Drive App）即可；換手機或資料不見時，用「從雲端還原」選那個檔案。
           {counts && ` 目前：加油 ${num(counts.fuel)}、保養 ${num(counts.svc)}、其他費用 ${num(counts.other)}、發票 ${num(counts.exp)} 筆。`}
         </p>
         <div className="action-row">
-          <button className="btn primary" onClick={doExport}>⬆ 匯出備份</button>
+          <button className="btn primary" onClick={doExport}>{Icon.import(18)} 備份到雲端／檔案</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { doImport(e.target.files?.[0]); e.target.value = ''; }} aria-label="選擇備份檔" />
-          <button className="btn" onClick={() => fileRef.current?.click()}>⬇ 還原備份</button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>從雲端／檔案還原</button>
         </div>
         {backupText && (
           <>
