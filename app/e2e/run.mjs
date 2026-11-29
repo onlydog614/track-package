@@ -498,6 +498,28 @@ await check('外觀：切換風格與深淺色，重新整理後保留', async (
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
+await check('全域＋快速新增：任何分頁都能記加油、記一筆', async () => {
+  await page.getByRole('button', { name: '發票', exact: true }).click();
+  await page.getByRole('button', { name: '快速新增' }).click();
+  const sheet = page.getByRole('dialog', { name: '快速新增' });
+  await sheet.waitFor();
+  await shot('quick-add');
+  await sheet.getByRole('radio', { name: '福斯' }).click();
+  await sheet.getByRole('button', { name: '加油', exact: true }).click();
+  await expectText('記加油');
+  await page.getByRole('button', { name: '返回' }).click();
+  await page.getByRole('button', { name: '快速新增' }).click();
+  await page.getByRole('dialog', { name: '快速新增' }).getByRole('button', { name: '記一筆', exact: true }).click();
+  await page.getByPlaceholder('例如：早餐店、紅包').waitFor();
+  await page.getByRole('button', { name: '返回' }).click();
+  await page.getByRole('button', { name: '快速新增' }).click();
+  await page.getByRole('dialog', { name: '快速新增' }).getByRole('button', { name: '取消' }).click();
+  if (await page.getByRole('dialog', { name: '快速新增' }).count()) throw new Error('沒有關閉');
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await expectText('外觀');
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+});
+
 await check('刪除車輛需確認', async () => {
   await page.getByRole('tab', { name: /勁戰/ }).click();
   await page.locator('.odo').click();

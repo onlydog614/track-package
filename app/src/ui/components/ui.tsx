@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../store';
+import { Icon } from './icons';
 
 export function PageHeader({ title, right }: { title: string; right?: ReactNode }) {
   const { pop } = useStore();
@@ -176,3 +177,21 @@ export function cleanNumber(raw: string, decimal: boolean): string {
 }
 
 export const toNum = (s: string) => (s.trim() === '' ? NaN : Number(s));
+
+/** 頂部區塊的標題列：右上角是設定 */
+export function HeroTitle({ title }: { title: string }) {
+  const { tab, setTab } = useStore();
+  return (
+    <div className="hero-top">
+      <h1>{title}</h1>
+      <button
+        className={tab === 'settings' ? 'hero-gear on' : 'hero-gear'}
+        aria-label="設定"
+        aria-current={tab === 'settings' ? 'page' : undefined}
+        onClick={() => setTab('settings')}
+      >
+        {Icon.gear(24)}
+      </button>
+    </div>
+  );
+}

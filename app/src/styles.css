@@ -754,3 +754,64 @@ h1, h2 { font-weight: 800; }
 /* iOS App：畫面延伸到狀態列下方，表單頁要讓出狀態列高度 */
 .native .page { padding-top: env(safe-area-inset-top, 0px); }
 .native .page-header { top: env(safe-area-inset-top, 0px); }
+
+/* ===== 全域「＋」快速新增 ===== */
+.tabbar { grid-template-columns: 1fr 96px 1fr; align-items: end; }
+.tab-plus-slot { display: flex; justify-content: center; }
+.tabbar .tab-plus {
+  width: 66px;
+  height: 66px;
+  margin-top: -30px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  border: 5px solid var(--surface);
+  background: var(--accent);
+  color: var(--accent-fg);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tabbar .tab-plus:active { transform: scale(0.94); }
+.tabbar .tab-plus svg { filter: none; opacity: 1; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hero-gear {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  display: grid;
+  place-items: center;
+  color: var(--hero-fg);
+  background: color-mix(in srgb, var(--hero-fg) 12%, transparent);
+  flex: none;
+}
+.hero-gear.on { background: var(--hero-fg); color: var(--hero); }
+
+.sheet-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(10, 10, 10, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  color: var(--fg);
+  border-radius: 28px 28px 0 0;
+  padding: 10px max(20px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: sheet-up 0.18s ease-out;
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.sheet-handle { width: 44px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto; }
+.sheet-sec { display: flex; flex-direction: column; gap: 6px; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sheet-head h2 { font-size: 16px; color: var(--muted); }
+.sheet-cars { display: flex; gap: 6px; flex-wrap: wrap; }

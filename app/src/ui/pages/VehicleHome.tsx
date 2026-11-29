@@ -5,7 +5,7 @@ import { computeSegments } from '../../domain/fuel';
 import { vehicleReminders } from '../../domain/reminders';
 import { fmtDate, money, num } from '../../domain/dates';
 import { useData, useStore } from '../store';
-import { Empty } from '../components/ui';
+import { Empty, HeroTitle } from '../components/ui';
 import { Icon } from '../components/icons';
 import { FuelAnalysis } from './FuelAnalysis';
 import { CostStats } from './CostStats';
@@ -24,7 +24,7 @@ export function VehicleHome() {
     return (
       <div className="screen">
         <section className="hero">
-          <h1>汽機車</h1>
+          <HeroTitle title="汽機車" />
           <p className="hero-sub">加油、保養、費用一次記好</p>
         </section>
         <Empty
@@ -44,7 +44,7 @@ export function VehicleHome() {
   return (
     <div className="screen">
       <section className="hero">
-        <h1>汽機車</h1>
+        <HeroTitle title="汽機車" />
         <p className="hero-sub">{v.name}，今天要記什麼？</p>
       <div className="vehicle-switch" role="tablist" aria-label="選擇車輛">
         {vehicles.map((x) => (

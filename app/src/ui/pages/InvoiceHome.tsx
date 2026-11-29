@@ -4,7 +4,7 @@ import { decodeCsv, isCounted, parseInvoiceCsv } from '../../domain/invoiceCsv';
 import { shortMerchant } from '../../domain/categorize';
 import { fmtDate, fmtMonth, money, shiftMonth, thisMonth } from '../../domain/dates';
 import { useData, useStore } from '../store';
-import { Empty, MonthPicker } from '../components/ui';
+import { Empty, HeroTitle, MonthPicker } from '../components/ui';
 import { Icon } from '../components/icons';
 
 export function InvoiceHome() {
@@ -87,7 +87,7 @@ export function InvoiceHome() {
   return (
     <div className="screen">
       <section className="hero">
-        <h1>發票</h1>
+        <HeroTitle title="發票" />
         <MonthPicker month={m} onChange={(x) => { setMonth(x); setCat(undefined); }} label={fmtMonth(m)} />
       </section>
 

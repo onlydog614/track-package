@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Icon } from './components/icons';
+import { QuickAddButton } from './components/QuickAdd';
 import { StoreProvider, useStore, type Route, type Tab } from './store';
 import { VehicleHome } from './pages/VehicleHome';
 import { InvoiceHome } from './pages/InvoiceHome';
@@ -36,7 +37,6 @@ function RoutePage({ r }: { r: Route }) {
 const TABS: { key: Tab; icon: () => JSX.Element; label: string }[] = [
   { key: 'vehicle', icon: () => Icon.car(24), label: '汽機車' },
   { key: 'invoice', icon: () => Icon.receipt(24), label: '發票' },
-  { key: 'settings', icon: () => Icon.gear(24), label: '設定' },
 ];
 
 function Shell() {
@@ -58,12 +58,19 @@ function Shell() {
         {tab === 'settings' && <Settings />}
       </main>
       <nav className="tabbar">
-        {TABS.map((t) => (
-          <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
-            <span className="tab-icon" aria-hidden>{t.icon()}</span>
-            {t.label}
-          </button>
-        ))}
+        {/* 汽機車｜＋｜發票；設定在頂部右上角 */}
+        {[TABS[0], null, TABS[1]].map((t) =>
+          t ? (
+            <button key={t.key} className={tab === t.key ? 'on' : ''} onClick={() => setTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
+              <span className="tab-icon" aria-hidden>{t.icon()}</span>
+              {t.label}
+            </button>
+          ) : (
+            <div key="plus" className="tab-plus-slot">
+              <QuickAddButton />
+            </div>
+          ),
+        )}
       </nav>
       </div>
     </>

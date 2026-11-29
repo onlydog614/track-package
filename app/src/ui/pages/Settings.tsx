@@ -1,5 +1,5 @@
 import { STYLES, currentMode, currentStyle, saveAppearance, type ModeName, type StyleName } from '../appearance';
-import { Chips } from '../components/ui';
+import { Chips, HeroTitle } from '../components/ui';
 import { useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import { num } from '../../domain/dates';
@@ -104,7 +104,7 @@ export function Settings() {
   return (
     <div className="screen">
       <section className="hero">
-        <h1>設定</h1>
+        <HeroTitle title="設定" />
         <p className="hero-sub">資料只存在這支手機，記得定期備份</p>
       </section>
       <section className="card lift">
