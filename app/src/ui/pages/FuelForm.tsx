@@ -191,7 +191,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
         <div className="two">
           <div className="amount-field">
             <Field label="金額（元）">
-              <NumInput value={total} onChange={(t) => { setTotal(t); recalc(liters, price, t, 'total'); }} placeholder="加了多少錢" ariaLabel="金額" autoFocus={!id} />
+              <NumInput value={total} onChange={(t) => { setTotal(t); recalc(liters, price, t, 'total'); }} placeholder="元" ariaLabel="金額" autoFocus={!id} />
             </Field>
           </div>
           <Field label="里程（公里）" hint={odoHint}>
@@ -202,16 +202,14 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
         {!showFields ? (
           <section className="calc-card" aria-live="polite">
             <div className="calc-row">
-              <span>自動換算</span>
-              <strong>{Number.isFinite(L) && L > 0 ? `${num(L, 3)} 公升` : '— 公升'}</strong>
-            </div>
-            <div className="calc-sub">
-              <span>
-                單價 {P} 元/L · {priceSource}
-              </span>
+              <strong>{Number.isFinite(L) && L > 0 ? `≈ ${num(L, 3)} 公升` : '≈ — 公升'}</strong>
               <button className="link" onClick={() => setManualPref(true)}>
                 改公升／單價
               </button>
+            </div>
+            <div className="calc-sub">
+              {P} 元/L · {priceSource}
+              {nextWeek && `・下週${nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)}`}`}
             </div>
           </section>
         ) : (
@@ -248,29 +246,33 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
             </p>
           </>
         )}
-        {nextWeek && (
+        {nextWeek && showFields && (
           <p className="field-hint">
             下週（{fmtDate(nextWeek.effective).slice(5)} 起）{nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)} 元`}
           </p>
         )}
-        <Toggle checked={isFull} onChange={setIsFull} label="有加滿（油耗才準）" />
-        <Field label="日期">
-          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
+        <div className="two align-end">
+          <Field label="日期">
+            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          <Toggle checked={isFull} onChange={setIsFull} label="有加滿" />
+        </div>
         <Field group label="付款方式">
           <Chips name="付款方式" value={payment} onChange={setPayment} options={PAYMENTS.map((p) => ({ value: p, label: p }))} />
         </Field>
-        <Field label="加油站（選填）">
-          <input className="input" list="stations" value={station} onChange={(e) => setStation(e.target.value)} placeholder="例如：中油慶平路" />
-          <datalist id="stations">
-            {stations.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="備註（選填）">
-          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
+        <div className="two">
+          <Field label="加油站（選填）">
+            <input className="input" list="stations" value={station} onChange={(e) => setStation(e.target.value)} placeholder="中油慶平路" />
+            <datalist id="stations">
+              {stations.map((s) => (
+                <option key={s} value={s} />
+              ))}
+            </datalist>
+          </Field>
+          <Field label="備註（選填）">
+            <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+        </div>
       </div>
       <SaveBar onSave={save} label={Number.isFinite(toNum(total)) && Number.isFinite(L) && L > 0 ? `儲存・${num(L, 3)} 公升` : '儲存'} />
     </div>

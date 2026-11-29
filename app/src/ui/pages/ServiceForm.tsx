@@ -187,13 +187,10 @@ export function ServiceForm({ vehicleId, id }: { vehicleId: string; id?: string 
           <Field label="日期">
             <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Field label="時間">
-            <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <Field label="里程（公里）" hint={lastOdo ? `目前約 ${num(lastOdo)}` : undefined}>
+            <NumInput value={odo} onChange={setOdo} placeholder={lastOdo ? String(lastOdo) : '目前里程'} ariaLabel="里程" />
           </Field>
         </div>
-        <Field label="里程（公里）" hint={lastOdo ? `目前約 ${num(lastOdo)}` : undefined}>
-          <NumInput value={odo} onChange={setOdo} placeholder={lastOdo ? String(lastOdo) : '目前里程'} ariaLabel="里程" />
-        </Field>
         <div className="two">
           <Field label="店家">
             <input className="input" list="shops" value={shop} onChange={(e) => setShop(e.target.value)} placeholder="例如：鑫源" />

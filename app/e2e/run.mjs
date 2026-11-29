@@ -138,7 +138,7 @@ await check('記加油：只填金額，用中油牌價自動換算公升', asyn
   await page.getByLabel('里程', { exact: true }).fill('72500');
   const want = fmt3(Math.round((1200 / p95) * 1000) / 1000) + ' 公升';
   await page.locator('.calc-row strong', { hasText: want }).waitFor();
-  await expectText(`單價 ${p95} 元/L · 中油 95 牌價`);
+  await expectText(`${p95} 元/L · 中油 95 牌價`);
   await page.locator('.save-bar button', { hasText: want }).waitFor();
   await shot('fuel-amount-only');
   // 需要時可以展開手動改單價／公升（會記住）
@@ -648,8 +648,7 @@ await check('記加油自動帶入中油當週牌價', async () => {
   await p4.getByRole('radio', { name: '中油自助' }).click();
   await p4.locator('.save-bar button').click();
   await p4.getByRole('button', { name: '加油', exact: true }).click();
-  await p4.getByText('單價 33.9 元/L · 中油自助 98 牌價').waitFor();
-  await p4.getByText(/下週（.*起）漲 0.2 元/).waitFor();
+  await p4.getByText(/33\.9 元\/L · 中油自助 98 牌價.*下週漲 0\.2/).waitFor();
   await p4.getByLabel('金額', { exact: true }).fill('1000');
   await p4.locator('.calc-row strong', { hasText: '29.499 公升' }).waitFor();
   await p4.getByRole('button', { name: '改公升／單價' }).click();
