@@ -1,5 +1,5 @@
 /** 外觀：風格（配色）與深淺色模式，存在這支手機 */
-export type StyleName = 'clean' | 'classic' | 'warm' | 'mono';
+export type StyleName = 'clean' | 'classic' | 'warm' | 'mono' | 'berry' | 'violet' | 'ocean' | 'mustard';
 export type ModeName = 'system' | 'light' | 'dark';
 
 export const STYLES: { value: StyleName; label: string; swatch: string }[] = [
@@ -7,6 +7,10 @@ export const STYLES: { value: StyleName; label: string; swatch: string }[] = [
   { value: 'classic', label: '經典藍', swatch: '#2f5d8a' },
   { value: 'warm', label: '暖橘', swatch: '#c2410c' },
   { value: 'mono', label: '石墨', swatch: '#2b2d31' },
+  { value: 'berry', label: '莓果', swatch: '#be185d' },
+  { value: 'violet', label: '薰衣草', swatch: '#6d28d9' },
+  { value: 'ocean', label: '海洋', swatch: '#0e7490' },
+  { value: 'mustard', label: '芥末', swatch: '#a16207' },
 ];
 
 const KEY_STYLE = 'tp.style';
@@ -29,7 +33,7 @@ const set = (k: string, v: string) => {
 export function currentStyle(): StyleName {
   // 舊版的「活力黃」「清新綠」已停用，改用預設
   const v = get(KEY_STYLE);
-  return v === 'classic' || v === 'warm' || v === 'mono' ? v : 'clean';
+  return STYLES.some((x) => x.value === v) ? (v as StyleName) : 'clean';
 }
 export function currentMode(): ModeName {
   return (get(KEY_MODE) as ModeName) || 'system';

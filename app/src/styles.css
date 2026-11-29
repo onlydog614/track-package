@@ -1008,3 +1008,43 @@ body::before { background: var(--bg); }
 .backup-reminder { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-soft); color: var(--fg); border-radius: 12px; font-size: 13px; text-align: left; }
 .backup-reminder strong { color: var(--warn); white-space: nowrap; }
 .action-row .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ===== 更多風格（只換重點色）＋活潑的輔助色 ===== */
+:root[data-style='berry'] { --bg: #f8f4f5; --surface-2: #f3edef; --line: #e7dde1; --fg: #1f1a1c; --muted: #665c60; --accent: #be185d; --accent-fg: #ffffff; --accent-soft: #fbe7f0; --navy: #be185d; --navy-fg: #ffffff; }
+:root[data-style='violet'] { --bg: #f6f5f9; --surface-2: #efedf4; --line: #e0dce9; --fg: #1c1a22; --muted: #615d6b; --accent: #6d28d9; --accent-fg: #ffffff; --accent-soft: #efe8fd; --navy: #6d28d9; --navy-fg: #ffffff; }
+:root[data-style='ocean'] { --bg: #f3f7f8; --surface-2: #ebf2f3; --line: #d8e4e6; --fg: #18201f; --muted: #5a6669; --accent: #0e7490; --accent-fg: #ffffff; --accent-soft: #e0f2f6; --navy: #0e7490; --navy-fg: #ffffff; }
+:root[data-style='mustard'] { --bg: #f8f6ef; --surface-2: #f2efe4; --line: #e5e0d0; --fg: #1f1c14; --muted: #635e50; --accent: #a16207; --accent-fg: #ffffff; --accent-soft: #fbf0d6; --navy: #a16207; --navy-fg: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style='berry']:not([data-theme='light']) { --bg: #141112; --surface: #1f1a1c; --surface-2: #282124; --line: #3b3136; --fg: #f4eef0; --muted: #ab9fa4; --accent: #f472b6; --accent-fg: #2a0616; --accent-soft: #3d1a2b; --navy: #f472b6; --navy-fg: #2a0616; }
+  :root[data-style='violet']:not([data-theme='light']) { --bg: #121116; --surface: #1d1b23; --surface-2: #26232e; --line: #37333f; --fg: #f1eff6; --muted: #a7a2b4; --accent: #a78bfa; --accent-fg: #1a0b3d; --accent-soft: #2c2347; --navy: #a78bfa; --navy-fg: #1a0b3d; }
+  :root[data-style='ocean']:not([data-theme='light']) { --bg: #0f1415; --surface: #1a2123; --surface-2: #222b2d; --line: #33403f; --fg: #ecf4f6; --muted: #9fb0b4; --accent: #22d3ee; --accent-fg: #04232b; --accent-soft: #113a43; --navy: #22d3ee; --navy-fg: #04232b; }
+  :root[data-style='mustard']:not([data-theme='light']) { --bg: #131210; --surface: #1f1d18; --surface-2: #29261f; --line: #3d382d; --fg: #f5f1e6; --muted: #aba48f; --accent: #facc15; --accent-fg: #2a2104; --accent-soft: #3b3112; --navy: #facc15; --navy-fg: #2a2104; }
+}
+:root[data-style='berry'][data-theme='dark'] { --bg: #141112; --surface: #1f1a1c; --surface-2: #282124; --line: #3b3136; --fg: #f4eef0; --muted: #ab9fa4; --accent: #f472b6; --accent-fg: #2a0616; --accent-soft: #3d1a2b; --navy: #f472b6; --navy-fg: #2a0616; }
+:root[data-style='violet'][data-theme='dark'] { --bg: #121116; --surface: #1d1b23; --surface-2: #26232e; --line: #37333f; --fg: #f1eff6; --muted: #a7a2b4; --accent: #a78bfa; --accent-fg: #1a0b3d; --accent-soft: #2c2347; --navy: #a78bfa; --navy-fg: #1a0b3d; }
+:root[data-style='ocean'][data-theme='dark'] { --bg: #0f1415; --surface: #1a2123; --surface-2: #222b2d; --line: #33403f; --fg: #ecf4f6; --muted: #9fb0b4; --accent: #22d3ee; --accent-fg: #04232b; --accent-soft: #113a43; --navy: #22d3ee; --navy-fg: #04232b; }
+:root[data-style='mustard'][data-theme='dark'] { --bg: #131210; --surface: #1f1d18; --surface-2: #29261f; --line: #3d382d; --fg: #f5f1e6; --muted: #aba48f; --accent: #facc15; --accent-fg: #2a2104; --accent-soft: #3b3112; --navy: #facc15; --navy-fg: #2a2104; }
+
+/* 輔助色：讓快捷圖示、分類長條各有顏色（所有風格共用，深色版調亮） */
+:root { --t1: #2563eb; --t2: #d97706; --t3: #7c3aed; --t4: #e11d48; --t5: #0d9488; --t6: #0284c7; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --t1: #60a5fa; --t2: #fbbf24; --t3: #a78bfa; --t4: #fb7185; --t5: #2dd4bf; --t6: #38bdf8; } }
+:root[data-theme='dark'] { --t1: #60a5fa; --t2: #fbbf24; --t3: #a78bfa; --t4: #fb7185; --t5: #2dd4bf; --t6: #38bdf8; }
+.round-actions > :nth-child(1) .round { --tone: var(--t1); }
+.round-actions > :nth-child(2) .round { --tone: var(--t2); }
+.round-actions > :nth-child(3) .round { --tone: var(--t3); }
+.round-actions > :nth-child(4) .round { --tone: var(--t4); }
+.round-actions > :nth-child(5) .round { --tone: var(--t5); }
+.round-actions > :nth-child(6) .round { --tone: var(--t6); }
+.round { color: var(--tone, var(--accent)); background: color-mix(in srgb, var(--tone, var(--accent)) 14%, transparent); }
+.bars li:nth-child(6n + 1) .bar-fill { background: var(--t1); }
+.bars li:nth-child(6n + 2) .bar-fill { background: var(--t2); }
+.bars li:nth-child(6n + 3) .bar-fill { background: var(--t3); }
+.bars li:nth-child(6n + 4) .bar-fill { background: var(--t4); }
+.bars li:nth-child(6n + 5) .bar-fill { background: var(--t5); }
+.bars li:nth-child(6n + 6) .bar-fill { background: var(--t6); }
+.row-icon.fuel { background: color-mix(in srgb, var(--t1) 14%, transparent); }
+.row-icon.service { background: color-mix(in srgb, var(--t2) 16%, transparent); }
+.row-icon.other { background: color-mix(in srgb, var(--t3) 14%, transparent); }
+.style-grid { grid-template-columns: repeat(4, 1fr); }
+.style-opt { min-height: 76px; padding: 8px 4px; font-size: 13px; }
+.style-opt i { width: 28px; height: 28px; }
