@@ -16,12 +16,14 @@ docs/
 ├── product/                      產品：要做什麼（會隨開發更新）
 │   ├── requirements.md             需求與 MVP 範圍
 │   ├── data-model.md               資料結構與計算公式
-│   └── roadmap.md                  版本規劃
+│   ├── roadmap.md                  版本規劃
+│   └── ideas.md                    操作便利性與畫面優化提案
 ├── usage/                        習慣用法：我實際怎麼記、怎麼看
 │   └── habits.md                   記錄流程、分類慣例、月結檢查
 └── decisions/                    決策紀錄（ADR）：為什麼這樣選
     ├── 0001-web-first-pwa.md
-    └── 0002-invoice-vehicle-separate.md
+    ├── 0002-invoice-vehicle-separate.md
+    └── 0003-ios-capacitor.md
 ```
 
 ## 放置規則

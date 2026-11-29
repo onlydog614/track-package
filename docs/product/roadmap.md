@@ -6,5 +6,6 @@
 | v0.2 | 自動分類規則、品項比價頁 | 網頁 PWA |
 | v0.3 | 保養提醒（里程/時間）、月預算 | 網頁 PWA |
 | v0.1+ ✅ 2026-11-28 | 拍照讀電子發票 QR、Claude 辨識傳統發票／收據、自動判斷分類 | 網頁 |
-| v1.0 | Capacitor 打包、即時相機掃描、本機 SQLite；Claude 辨識改走 API | **iOS App** |
+| v1.0 🔨 | Capacitor iOS 專案已建立、GitHub 自動編譯（2026-11-29）；待選擇安裝方式（TestFlight／Mac／側載），見 decisions/0003 | **iOS App** |
+| v1.1 | 便利性第一批：掃加油發票、保養自動排下次、全域＋、里程後幾碼（見 product/ideas.md） | 網頁＋iOS |
 | v1.x | 雲端同步（Supabase）、Email 消費資訊附件自動匯入 | iOS + 網頁 |

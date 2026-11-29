@@ -750,3 +750,7 @@ h1, h2 { font-weight: 800; }
 .hero .chip { background: transparent; border: 1.5px solid color-mix(in srgb, var(--hero-fg) 55%, transparent); color: var(--hero-fg); }
 .hero .chip.on { background: var(--hero-fg); border-color: var(--hero-fg); color: var(--hero); }
 .hero .chip.add { border-style: dashed; }
+
+/* iOS App：畫面延伸到狀態列下方，表單頁要讓出狀態列高度 */
+.native .page { padding-top: env(safe-area-inset-top, 0px); }
+.native .page-header { top: env(safe-area-inset-top, 0px); }

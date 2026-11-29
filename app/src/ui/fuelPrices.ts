@@ -1,11 +1,12 @@
 import type { FuelPriceWeek } from '../domain/fuelPrices';
+import { webUrl } from './platform';
 
 const KEY = 'tp.fuelPrices';
 
 /** 讀網站上的 fuel-prices.json（GitHub Actions 每週更新）；失敗時用上次存在手機裡的 */
 export async function loadFuelPrices(): Promise<FuelPriceWeek[]> {
   try {
-    const r = await fetch('./fuel-prices.json', { cache: 'no-cache' });
+    const r = await fetch(webUrl('./fuel-prices.json'), { cache: 'no-cache' });
     if (r.ok) {
       const j = await r.json();
       if (Array.isArray(j.history)) {
