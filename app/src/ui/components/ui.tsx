@@ -180,15 +180,15 @@ export const toNum = (s: string) => (s.trim() === '' ? NaN : Number(s));
 
 /** 頂部區塊的標題列：右上角是設定 */
 export function HeroTitle({ title }: { title: string }) {
-  const { tab, setTab } = useStore();
+  const { tab, toggleSettings } = useStore();
   return (
     <div className="hero-top">
       <h1>{title}</h1>
       <button
         className={tab === 'settings' ? 'hero-gear on' : 'hero-gear'}
-        aria-label="設定"
+        aria-label={tab === 'settings' ? '關閉設定' : '設定'}
         aria-current={tab === 'settings' ? 'page' : undefined}
-        onClick={() => setTab('settings')}
+        onClick={toggleSettings}
       >
         {Icon.gear(24)}
       </button>

@@ -24,6 +24,8 @@ interface Store {
   bump: () => void;
   tab: Tab;
   setTab: (t: Tab) => void;
+  /** 設定頁的齒輪：再點一次回到進設定前的分頁 */
+  toggleSettings: () => void;
   stack: Route[];
   push: (r: Route) => void;
   pop: () => void;
@@ -82,9 +84,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   const bump = useCallback(() => setRev((r) => r + 1), []);
+  const lastMainTab = useRef<Tab>('vehicle');
   const setTab = useCallback((t: Tab) => {
-    setTabState(t);
+    setTabState((cur) => {
+      if (cur !== 'settings') lastMainTab.current = cur;
+      return t;
+    });
     lsSet(LS_TAB, t);
+  }, []);
+  const toggleSettings = useCallback(() => {
+    setTabState((cur) => {
+      const next: Tab = cur === 'settings' ? lastMainTab.current : 'settings';
+      if (cur !== 'settings') lastMainTab.current = cur;
+      lsSet(LS_TAB, next);
+      return next;
+    });
   }, []);
   const setVehicleId = useCallback((id: string | null) => {
     setVehicleIdState(id);
@@ -161,7 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Ctx.Provider value={{ rev, bump, tab, setTab, stack, push, pop, vehicleId, setVehicleId, toast, confirm }}>
+    <Ctx.Provider value={{ rev, bump, tab, setTab, toggleSettings, stack, push, pop, vehicleId, setVehicleId, toast, confirm }}>
       {children}
       {toastMsg && (
         <div className="toast" role="status">

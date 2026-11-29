@@ -546,6 +546,15 @@ await check('全域＋快速新增：任何分頁都能記加油、記一筆', a
   await page.getByRole('button', { name: '汽機車', exact: true }).click();
 });
 
+await check('設定頁右上角齒輪再點一次回到原本分頁', async () => {
+  await page.getByRole('button', { name: '發票', exact: true }).click();
+  await page.getByRole('button', { name: '設定', exact: true }).click();
+  await expectText('外觀');
+  await page.getByRole('button', { name: '關閉設定' }).click();
+  await page.getByRole('button', { name: '記一筆', exact: true }).waitFor();
+  await page.getByRole('button', { name: '汽機車', exact: true }).click();
+});
+
 await check('刪除車輛需確認', async () => {
   await page.getByRole('tab', { name: /勁戰/ }).click();
   await page.locator('.odo').click();
