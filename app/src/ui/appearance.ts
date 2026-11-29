@@ -1,12 +1,12 @@
 /** 外觀：風格（配色）與深淺色模式，存在這支手機 */
-export type StyleName = 'sunny' | 'classic' | 'mint' | 'mono';
+export type StyleName = 'clean' | 'classic' | 'warm' | 'mono';
 export type ModeName = 'system' | 'light' | 'dark';
 
 export const STYLES: { value: StyleName; label: string; swatch: string }[] = [
-  { value: 'sunny', label: '活力黃', swatch: '#ffc629' },
+  { value: 'clean', label: '墨綠', swatch: '#0f766e' },
   { value: 'classic', label: '經典藍', swatch: '#2f5d8a' },
-  { value: 'mint', label: '清新綠', swatch: '#14775f' },
-  { value: 'mono', label: '簡約灰', swatch: '#2b2d31' },
+  { value: 'warm', label: '暖橘', swatch: '#c2410c' },
+  { value: 'mono', label: '石墨', swatch: '#2b2d31' },
 ];
 
 const KEY_STYLE = 'tp.style';
@@ -27,7 +27,9 @@ const set = (k: string, v: string) => {
 };
 
 export function currentStyle(): StyleName {
-  return (get(KEY_STYLE) as StyleName) || 'sunny';
+  // 舊版的「活力黃」「清新綠」已停用，改用預設
+  const v = get(KEY_STYLE);
+  return v === 'classic' || v === 'warm' || v === 'mono' ? v : 'clean';
 }
 export function currentMode(): ModeName {
   return (get(KEY_MODE) as ModeName) || 'system';
@@ -35,7 +37,7 @@ export function currentMode(): ModeName {
 
 export function applyAppearance(style = currentStyle(), mode = currentMode()) {
   const root = document.documentElement;
-  if (style === 'sunny') root.removeAttribute('data-style');
+  if (style === 'clean') root.removeAttribute('data-style');
   else root.setAttribute('data-style', style);
   // 「跟隨系統」不動 data-theme（內嵌在 claude.ai 時由外層設定）
   if (mode !== 'system') root.setAttribute('data-theme', mode);
@@ -43,7 +45,7 @@ export function applyAppearance(style = currentStyle(), mode = currentMode()) {
   root.dataset.tpMode = mode;
   requestAnimationFrame(() => {
     const hero = getComputedStyle(root).getPropertyValue('--hero').trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hero || '#ffc629');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hero || '#f6f5f1');
   });
 }
 

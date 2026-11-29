@@ -887,3 +887,120 @@ textarea.input { min-height: 0; }
 .mini-stats span { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .mini-stats strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .more-toggle { align-self: flex-start; font-size: 14px; }
+
+/* ===================================================================
+   風格 v3「簡約帳本」（2026-11-29）：與參考 App 區隔
+   - 頂部不用色塊，改成乾淨的標題列；資訊卡不再壓在色塊上
+   - 快捷按鈕改成「方形圖示＋文字」的橫向磚，底部選單平面化
+   - 只用一個重點色（預設墨綠），其他都是中性色；卡片細框、無陰影
+   =================================================================== */
+:root {
+  --hero: #f6f5f1;
+  --hero-fg: #1c1f1e;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f1f0eb;
+  --fg: #1c1f1e;
+  --muted: #5f6662;
+  --line: #e2e0d8;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --accent-soft: #e3f1ee;
+  --navy: #0f766e;
+  --navy-fg: #ffffff;
+  --shadow: none;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --hero: #121413; --hero-fg: #eef1ef; --bg: #121413; --surface: #1b1e1d; --surface-2: #232726; --fg: #eef1ef; --muted: #a3aba7; --line: #313735;
+    --accent: #2dd4bf; --accent-fg: #04201c; --accent-soft: #123b36; --navy: #2dd4bf; --navy-fg: #04201c; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --hero: #121413; --hero-fg: #eef1ef; --bg: #121413; --surface: #1b1e1d; --surface-2: #232726; --fg: #eef1ef; --muted: #a3aba7; --line: #313735;
+  --accent: #2dd4bf; --accent-fg: #04201c; --accent-soft: #123b36; --navy: #2dd4bf; --navy-fg: #04201c; --shadow: none; color-scheme: dark;
+}
+/* 其他風格只換重點色，底色一律中性 */
+:root[data-style] { --hero: var(--bg); --hero-fg: var(--fg); }
+:root[data-style='classic'] { --bg: #f4f6f9; --surface-2: #eef1f5; --line: #dde3ea; --navy: #2f5d8a; }
+:root[data-style='warm'] { --bg: #f7f4f0; --surface: #ffffff; --surface-2: #f2eee8; --line: #e5ded4; --fg: #1f1b17; --muted: #645d55; --accent: #c2410c; --accent-fg: #ffffff; --accent-soft: #fbe9de; --navy: #c2410c; --navy-fg: #ffffff; }
+:root[data-style='mono'] { --bg: #f5f5f4; --surface-2: #efefee; --line: #e0e0de; }
+@media (prefers-color-scheme: dark) {
+  :root[data-style='warm']:not([data-theme='light']) { --bg: #141210; --surface: #1e1b18; --surface-2: #27231f; --line: #3a342e; --fg: #f3eee8; --muted: #aaa196; --accent: #fb923c; --accent-fg: #2a1204; --accent-soft: #3d2417; --navy: #fb923c; --navy-fg: #2a1204; }
+}
+:root[data-style='warm'][data-theme='dark'] { --bg: #141210; --surface: #1e1b18; --surface-2: #27231f; --line: #3a342e; --fg: #f3eee8; --muted: #aaa196; --accent: #fb923c; --accent-fg: #2a1204; --accent-soft: #3d2417; --navy: #fb923c; --navy-fg: #2a1204; }
+
+body::before { background: var(--bg); }
+
+/* 頂部：純文字標題列 */
+.hero {
+  background: transparent;
+  color: var(--fg);
+  border-radius: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px));
+  gap: 8px;
+}
+.hero h1 { font-size: 24px; font-weight: 800; letter-spacing: 0; }
+.hero-sub { font-size: 14px; font-weight: 600; color: var(--muted); }
+.hero-gear { background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
+.hero-gear.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.hero .chip { background: var(--surface); border: 1px solid var(--line); color: var(--fg); }
+.hero .chip.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.hero .chip.add { border: 1px dashed var(--line); color: var(--muted); }
+.hero .month-picker { margin-left: -10px; font-size: 17px; }
+.hero .month-picker .icon-btn { color: var(--fg); }
+.lift { margin-top: 0; }
+
+/* 卡片：細框、無陰影、圓角小一點 */
+.card, .stat, .row { box-shadow: none; border-radius: var(--r); }
+.total-card { align-items: flex-start; text-align: left; padding: 14px 16px; }
+.total-card .big-num { font-size: 36px; }
+
+/* 快捷：方形圖示＋文字的橫向磚 */
+.round-actions { gap: 8px; }
+.round-actions button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+}
+.round { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); box-shadow: none; flex: none; }
+.round svg { width: 20px; height: 20px; }
+.round-actions.four { grid-template-columns: repeat(2, 1fr); }
+
+/* 分段切換：底線式 */
+.segmented { background: transparent; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 0; }
+.segmented button { border-radius: 0; min-height: 44px; color: var(--muted); }
+.segmented button.on { background: transparent; color: var(--fg); box-shadow: inset 0 -3px 0 var(--accent); }
+
+/* 底部選單：平面、選中上方有一條重點色 */
+.tabbar { background: var(--surface); border-top: 1px solid var(--line); }
+.tabbar button { position: relative; }
+.tabbar .tab-icon { width: auto; height: auto; border-radius: 0; background: none !important; box-shadow: none !important; color: inherit !important; }
+.tabbar button.on { color: var(--accent); }
+.tabbar button.on::before { content: ''; position: absolute; top: -5px; left: 30%; right: 30%; height: 3px; border-radius: 2px; background: var(--accent); }
+.tabbar .tab-plus { width: 52px; height: 52px; margin-top: -14px; border-radius: 16px; border: 0; box-shadow: none; }
+
+/* 表單頁標題列：一般底色＋細線 */
+.page-header { background: var(--bg); color: var(--fg); border-bottom: 1px solid var(--line); }
+.page-header .icon-btn { color: var(--fg); }
+
+/* 主要按鈕、選中狀態 */
+.chip.on { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.reminder { border: 1px solid var(--line); background: var(--surface); }
+.gauge { border-color: var(--surface-2); border-top-color: var(--accent); border-right-color: var(--accent); }
+.calc-card { background: var(--surface); border: 1px solid var(--line); box-shadow: inset 3px 0 0 var(--accent); }
+.scan-btn { background: var(--surface); border: 1px solid var(--line); }
+.scan-btn strong { color: var(--fg); }
+.sheet { border-top: 1px solid var(--line); }
+.round-actions button { gap: 6px; padding: 6px 8px; font-size: 13.5px; white-space: nowrap; }
+.round { width: 30px; height: 30px; border-radius: 8px; }
+.round svg { width: 18px; height: 18px; }

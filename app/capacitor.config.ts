@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   ios: {
     contentInset: 'never',
-    backgroundColor: '#ffc629',
+    backgroundColor: '#0f766e',
   },
 };
 

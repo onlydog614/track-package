@@ -514,10 +514,10 @@ await check('外觀：切換風格與深淺色，重新整理後保留', async (
   [st, th] = await attrs();
   if (st !== 'classic' || th !== 'dark') throw new Error('重新整理後沒有保留');
   await shot('style-classic-dark');
-  await page.getByRole('radio', { name: '清新綠' }).click();
+  await page.getByRole('radio', { name: '暖橘' }).click();
   await page.getByRole('radio', { name: '淺色' }).click();
   await shot('style-mint');
-  await page.getByRole('radio', { name: '活力黃' }).click();
+  await page.getByRole('radio', { name: '墨綠' }).click();
   await page.getByRole('radio', { name: '跟隨系統' }).click();
   [st, th] = await attrs();
   if (st !== '' || th !== '') throw new Error(`應回到預設，實際 ${st}/${th}`);

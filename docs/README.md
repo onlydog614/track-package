@@ -23,7 +23,8 @@ docs/
 └── decisions/                    決策紀錄（ADR）：為什麼這樣選
     ├── 0001-web-first-pwa.md
     ├── 0002-invoice-vehicle-separate.md
-    └── 0003-ios-capacitor.md
+    ├── 0003-ios-capacitor.md
+    └── 0004-own-visual-style.md
 ```
 
 ## 放置規則
