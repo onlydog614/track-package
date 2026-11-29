@@ -30,6 +30,8 @@ export interface FuelLog {
   pricePerLiter: number;
   total: number;
   isFull: boolean;
+  /** 上次加油忘記記錄：這一段不算油耗，從這筆重新開始 */
+  missedPrevious?: boolean;
   station?: string;
   payment?: string;
   note?: string;

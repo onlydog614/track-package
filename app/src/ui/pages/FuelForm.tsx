@@ -6,7 +6,7 @@ import { SNAPSHOT, loadFuelPrices } from '../fuelPrices';
 import { computeSegments, sortLogs } from '../../domain/fuel';
 import { fmtDate, today, num } from '../../domain/dates';
 import { useStore } from '../store';
-import { Chips, Field, NumInput, PageHeader, SaveBar, Toggle, toNum } from '../components/ui';
+import { Field, NumInput, PageHeader, SaveBar, toNum } from '../components/ui';
 
 const FUEL_LABEL: Record<FuelType, string> = { '92': '92', '95': '95', '98': '98', diesel: '超級柴油', ev: '電' };
 const PAYMENTS = ['中油Pay', '現金', '信用卡', '其他'];
@@ -19,6 +19,9 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const [price, setPrice] = useState('');
   const [total, setTotal] = useState('');
   const [isFull, setIsFull] = useState(true);
+  const [missed, setMissed] = useState(false);
+  const [more, setMore] = useState(false);
+  const [lastLog, setLastLog] = useState<FuelLog>();
   const [station, setStation] = useState('');
   const [payment, setPayment] = useState<string>();
   const [note, setNote] = useState('');
@@ -71,6 +74,8 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
         setPrice(String(f.pricePerLiter));
         setTotal(String(f.total));
         setIsFull(f.isFull);
+        setMissed(!!f.missedPrevious);
+        setMore(!!(f.station || f.note));
         setStation(f.station ?? '');
         setPayment(f.payment);
         setNote(f.note ?? '');
@@ -84,6 +89,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
       if (off) setPrice(String(off.price));
       else if (last) setPrice(String(last.pricePerLiter));
       if (last) {
+        setLastLog(last);
         setLastPrice(last.pricePerLiter);
         setStation(last.station ?? '');
         setPayment(last.payment);
@@ -139,6 +145,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
       pricePerLiter: Number.isFinite(P) ? P : Math.round((T / L) * 10) / 10,
       total: Number.isFinite(T) ? T : Math.round(L * P),
       isFull,
+      missedPrevious: missed || undefined,
       station: station.trim() || undefined,
       payment,
       note: note.trim() || undefined,
@@ -251,16 +258,43 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
             下週（{fmtDate(nextWeek.effective).slice(5)} 起）{nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)} 元`}
           </p>
         )}
-        <div className="two align-end">
+        <div className="two">
           <Field label="日期">
             <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
-          <Toggle checked={isFull} onChange={setIsFull} label="有加滿" />
+          <Field label="付款方式">
+            <select className="input" value={payment ?? ''} onChange={(e) => setPayment(e.target.value || undefined)} aria-label="付款方式">
+              <option value="">未選</option>
+              {PAYMENTS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          </Field>
         </div>
-        <Field group label="付款方式">
-          <Chips name="付款方式" value={payment} onChange={setPayment} options={PAYMENTS.map((p) => ({ value: p, label: p }))} />
-        </Field>
-        <div className="two">
+        <div className="checks">
+          <label className="check">
+            <input type="checkbox" checked={isFull} onChange={(e) => setIsFull(e.target.checked)} />
+            油箱加滿
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={missed} onChange={(e) => setMissed(e.target.checked)} />
+            上次忘記記錄
+          </label>
+        </div>
+        {!id && lastLog && (
+          <section className="mini-stats" aria-label="即時油耗資訊">
+            <div><span>上次加油里程</span><strong>{num(lastLog.odometer)}</strong></div>
+            <div><span>行駛距離</span><strong>{distance ? `${num(distance)} km` : '—'}</strong></div>
+            <div><span>預估油耗</span><strong>{distance && isFull && !missed && Number.isFinite(L) && L > 0 ? `${num(distance / L, 2)} km/L` : '—'}</strong></div>
+            <div><span>每公里成本</span><strong>{distance && Number.isFinite(toNum(total)) && !missed ? `${num(toNum(total) / distance, 2)} 元` : '—'}</strong></div>
+          </section>
+        )}
+        <button className="link more-toggle" onClick={() => setMore((m) => !m)} aria-expanded={more}>
+          進階設定（加油站、備註）{more ? '▴' : '▾'}
+        </button>
+        {more && <div className="two">
           <Field label="加油站（選填）">
             <input className="input" list="stations" value={station} onChange={(e) => setStation(e.target.value)} placeholder="中油慶平路" />
             <datalist id="stations">
@@ -272,7 +306,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
           <Field label="備註（選填）">
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-        </div>
+        </div>}
       </div>
       <SaveBar onSave={save} label={Number.isFinite(toNum(total)) && Number.isFinite(L) && L > 0 ? `儲存・${num(L, 3)} 公升` : '儲存'} />
     </div>

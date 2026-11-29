@@ -863,3 +863,27 @@ textarea.input { min-height: 0; }
 .scan-btn { min-height: 60px; padding: 8px 12px; }
 .scan-row .scan-btn { min-height: 64px; padding: 8px 10px; }
 .photo.add, .photo { border-radius: 8px; }
+
+/* 欄位一律同高（iOS 的日期、下拉也一樣） */
+.form .input, .form select.input { height: 44px; min-height: 44px; }
+.form textarea.input { height: auto; }
+.amount-field .input { min-height: 44px; font-size: 20px; }
+.form input[type='date'].input, .form input[type='time'].input {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: 26px;
+  text-align: left;
+}
+.form input[type='date']::-webkit-date-and-time-value { text-align: left; }
+.form select.input { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 18px) 19px, calc(100% - 13px) 19px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.checks { display: flex; gap: 8px; }
+.check { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 15px; cursor: pointer; }
+.check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 6px; }
+.mini-stats div { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.mini-stats span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.mini-stats strong { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.more-toggle { align-self: flex-start; font-size: 14px; }

@@ -146,7 +146,7 @@ await check('記加油：只填金額，用中油牌價自動換算公升', asyn
   await page.getByLabel('單價', { exact: true }).fill('30');
   const liters = await page.getByLabel('公升', { exact: true }).inputValue();
   if (liters !== '40') throw new Error('公升應為 40，實際 ' + liters);
-  await page.getByRole('radio', { name: '中油Pay' }).click();
+  await page.getByLabel('付款方式', { exact: true }).selectOption('中油Pay');
   await shot('fuel-form');
   await save();
   await toast('下次加滿後就能算油耗');
@@ -170,7 +170,7 @@ await check('未加滿 + 再加滿，累計計算', async () => {
   await page.getByRole('button', { name: '加油', exact: true }).click();
   await page.getByLabel('里程', { exact: true }).fill('73200');
   await page.getByLabel('公升', { exact: true }).fill('10');
-  await page.getByRole('switch').click();
+  await page.getByRole('checkbox', { name: '油箱加滿' }).uncheck();
   await save();
   await toast('未加滿');
   await page.getByRole('button', { name: '加油', exact: true }).click();
@@ -178,6 +178,20 @@ await check('未加滿 + 再加滿，累計計算', async () => {
   await page.getByLabel('公升', { exact: true }).fill('30');
   await save();
   await toast('本次油耗 12.5 km/L');
+});
+
+await check('記加油：即時油耗資訊、進階設定收合', async () => {
+  await page.getByRole('button', { name: '加油', exact: true }).click();
+  await page.getByLabel('金額', { exact: true }).fill('1000');
+  await page.getByLabel('里程', { exact: true }).fill('73900');
+  await page.locator('.mini-stats', { hasText: '400 km' }).waitFor();
+  if (await page.getByPlaceholder('中油慶平路').count()) throw new Error('進階設定應收合');
+  await page.getByRole('button', { name: /進階設定/ }).click();
+  await page.getByPlaceholder('中油慶平路').waitFor();
+  const [h1, h2, h3] = await page.evaluate(() => ['input[aria-label="金額"]', 'input[type=date]', 'select[aria-label="付款方式"]'].map((q) => Math.round(document.querySelector(q).getBoundingClientRect().height)));
+  if (h1 !== h2 || h2 !== h3) throw new Error(`欄位高度不一致 ${h1}/${h2}/${h3}`);
+  await shot('fuel-compact');
+  await page.getByRole('button', { name: '返回' }).click();
 });
 
 await check('里程比上次少時跳出確認', async () => {

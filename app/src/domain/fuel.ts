@@ -30,6 +30,13 @@ export function computeSegments(logs: FuelLog[]): FuelSegment[] {
   let liters = 0;
   let cost = 0;
   for (const log of sorted) {
+    // 上次忘記記錄：中間缺資料，不算這一段，從這筆重新開始
+    if (log.missedPrevious) {
+      lastFull = log.isFull ? log : null;
+      liters = 0;
+      cost = 0;
+      continue;
+    }
     if (lastFull) {
       liters += log.liters;
       cost += log.total;

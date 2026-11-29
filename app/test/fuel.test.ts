@@ -52,3 +52,12 @@ describe('滿油法油耗', () => {
     expect(s.totalFilledLiters).toBe(115);
   });
 });
+
+describe('上次忘記記錄', () => {
+  it('勾選的那筆不算油耗，從它重新開始', () => {
+    const logs = [log('2026-01-01', 1000, 40), { ...log('2026-01-10', 1800, 30), missedPrevious: true }, log('2026-01-20', 2300, 50)];
+    const s = computeSegments(logs);
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatchObject({ startOdometer: 1800, endOdometer: 2300, kmPerL: 10 });
+  });
+});

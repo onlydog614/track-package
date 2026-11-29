@@ -32,6 +32,7 @@ Expense (發票/消費) ──< Category        ← 獨立，不與車輛資料�
 | pricePerLiter | number | |
 | total | number | 預設 = liters × pricePerLiter，可改 |
 | isFull | boolean | 是否加滿 |
+| missedPrevious | boolean? | 上次加油忘記記錄：這段不算油耗，從這筆重新起算（參考愛車99） |
 | station | string? | |
 | payment | string? | 付款方式備註（中油 Pay、現金、信用卡），僅記錄用 |
 
