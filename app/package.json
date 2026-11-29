@@ -6,12 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:single": "tsc -b && vite build --mode single",
+    "build:single": "node scripts/snapshot-fuel-prices.mjs && tsc -b && vite build --mode single",
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "node e2e/run.mjs",
     "ios:sync": "npm run build && npx cap sync ios",
-    "ios:open": "npx cap open ios"
+    "ios:open": "npx cap open ios",
+    "prebuild": "node scripts/snapshot-fuel-prices.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.2",

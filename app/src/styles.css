@@ -815,3 +815,20 @@ h1, h2 { font-weight: 800; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .sheet-head h2 { font-size: 16px; color: var(--muted); }
 .sheet-cars { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 記加油：金額為主，公升自動換算 */
+.amount-field .input { font-size: 26px; font-weight: 800; }
+.calc-card {
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.calc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.calc-row span { color: var(--muted); font-weight: 700; font-size: 14px; }
+.calc-row strong { font-size: 24px; font-weight: 900; color: var(--fg); font-variant-numeric: tabular-nums; }
+.calc-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.calc-sub .link { padding: 10px 0; }

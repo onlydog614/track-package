@@ -28,3 +28,20 @@ describe('中油自助與下週牌價', () => {
     expect(nextWeekChange(h, '95', '2026-11-30')).toBeNull();
   });
 });
+
+import { mergePriceHistory } from '../src/domain/fuelPrices';
+import snapshot from '../src/data/fuel-prices-snapshot.json';
+describe('牌價合併與快照', () => {
+  it('同週以後者為準、依日期排序', () => {
+    const m = mergePriceHistory([{ effective: '2026-11-23', prices: { '95': 32.5 } }], [{ effective: '2026-11-16', prices: { '95': 32.1 } }, { effective: '2026-11-23', prices: { '95': 32.7, '92': 31.2 } }]);
+    expect(m).toEqual([
+      { effective: '2026-11-16', prices: { '95': 32.1 } },
+      { effective: '2026-11-23', prices: { '95': 32.7, '92': 31.2 } },
+    ]);
+  });
+  it('程式內快照有最近的 95 牌價', () => {
+    const h = (snapshot as { history: { effective: string; prices: Record<string, number> }[] }).history;
+    expect(h.length).toBeGreaterThan(50);
+    expect(h[h.length - 1].prices['95']).toBeGreaterThan(20);
+  });
+});

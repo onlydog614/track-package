@@ -40,3 +40,16 @@ export function nextWeekChange(history: FuelPriceWeek[], fuel: FuelType, date: s
   if (!cur || !next) return null;
   return { effective: next.effective, price: next.prices[fuel]!, diff: round1(next.prices[fuel]! - cur.listPrice) };
 }
+
+/** 合併多份牌價（同一週以後面的為準），依日期排序 */
+export function mergePriceHistory(...lists: (FuelPriceWeek[] | undefined | null)[]): FuelPriceWeek[] {
+  const byDate = new Map<string, FuelPriceWeek['prices']>();
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const w of list) {
+      if (!w?.effective || !w.prices) continue;
+      byDate.set(w.effective, { ...(byDate.get(w.effective) ?? {}), ...w.prices });
+    }
+  }
+  return [...byDate.entries()].map(([effective, prices]) => ({ effective, prices })).sort((a, b) => a.effective.localeCompare(b.effective));
+}

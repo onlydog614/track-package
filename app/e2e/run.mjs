@@ -5,7 +5,7 @@ const require_ = createRequire(import.meta.url);
 const { chromium, devices } = require_('playwright');
 const QRCode = require_('qrcode');
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -14,6 +14,11 @@ const out = path.join(here, 'out');
 mkdirSync(out, { recursive: true });
 const fixture = path.join(here, '..', 'test', 'fixtures', 'sample-invoices.csv');
 const fixtureItems = path.join(here, '..', 'test', 'fixtures', 'sample-invoices-items.csv');
+// 程式內的油價快照：算「今天」的 95 牌價，用來驗證只填金額時的換算
+const snap = JSON.parse(readFileSync(path.join(here, '..', 'src', 'data', 'fuel-prices-snapshot.json'), 'utf8')).history;
+const todayIso = new Date().toISOString().slice(0, 10);
+const p95 = [...snap].filter((w) => w.effective <= todayIso && w.prices['95']).pop().prices['95'];
+const fmt3 = (n) => n.toLocaleString('en-US', { maximumFractionDigits: 3 });
 
 let server;
 let BASE = process.env.BASE_URL;
@@ -116,22 +121,29 @@ await check('追加第二台車（機車）並可切換', async () => {
   await toast('已新增「勁戰」');
   await page.getByRole('tab', { name: /勁戰/, selected: true }).waitFor();
   await expectText('還沒有紀錄');
-  // 只填公升（無單價、無金額）要擋下，不能存成 NaN
+  // 沒填金額要擋下，不能存成 NaN
   await page.getByRole('button', { name: '加油', exact: true }).click();
   await page.getByLabel('里程', { exact: true }).fill('1000');
-  await page.getByLabel('公升', { exact: true }).fill('5');
   await save();
-  await toast('請再填金額或單價');
+  await toast('請輸入金額');
   await page.getByRole('button', { name: '返回' }).click();
   await page.getByRole('tab', { name: /福斯/ }).click();
   await expectText('72,000');
 });
 
-await check('記加油：金額＋單價自動算公升', async () => {
+await check('記加油：只填金額，用中油牌價自動換算公升', async () => {
   await page.getByRole('button', { name: '加油', exact: true }).click();
-  await page.getByLabel('里程', { exact: true }).fill('72500');
-  await page.getByLabel('單價', { exact: true }).fill('30');
+  if (await page.getByLabel('公升', { exact: true }).count()) throw new Error('預設不該顯示公升欄位');
   await page.getByLabel('金額', { exact: true }).fill('1200');
+  await page.getByLabel('里程', { exact: true }).fill('72500');
+  const want = fmt3(Math.round((1200 / p95) * 1000) / 1000) + ' 公升';
+  await page.locator('.calc-row strong', { hasText: want }).waitFor();
+  await expectText(`單價 ${p95} 元/L · 中油 95 牌價`);
+  await page.locator('.save-bar button', { hasText: want }).waitFor();
+  await shot('fuel-amount-only');
+  // 需要時可以展開手動改單價／公升（會記住）
+  await page.getByRole('button', { name: '改公升／單價' }).click();
+  await page.getByLabel('單價', { exact: true }).fill('30');
   const liters = await page.getByLabel('公升', { exact: true }).inputValue();
   if (liters !== '40') throw new Error('公升應為 40，實際 ' + liters);
   await page.getByRole('radio', { name: '中油Pay' }).click();
@@ -142,14 +154,14 @@ await check('記加油：金額＋單價自動算公升', async () => {
 
 await check('第二次加滿算出油耗', async () => {
   await page.getByRole('button', { name: '加油', exact: true }).click();
-  await page.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '30', null, { timeout: 4000 }).catch(() => {
-    throw new Error('單價應帶入上次 30');
+  await page.waitForFunction((p) => document.querySelector('input[aria-label="單價"]')?.value === String(p), p95, { timeout: 4000 }).catch(() => {
+    throw new Error('單價應帶入中油牌價 ' + p95);
   });
   await expectText('上次 72,500');
   await page.getByLabel('里程', { exact: true }).fill('73000');
   await page.getByLabel('公升', { exact: true }).fill('35');
   const total = await page.getByLabel('金額', { exact: true }).inputValue();
-  if (total !== '1050') throw new Error('金額應為 1050，實際 ' + total);
+  if (total !== String(Math.round(35 * p95))) throw new Error(`金額應為 ${Math.round(35 * p95)}，實際 ` + total);
   await save();
   await toast('本次油耗 14.29 km/L');
 });
@@ -636,16 +648,21 @@ await check('記加油自動帶入中油當週牌價', async () => {
   await p4.getByRole('radio', { name: '中油自助' }).click();
   await p4.locator('.save-bar button').click();
   await p4.getByRole('button', { name: '加油', exact: true }).click();
-  await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '33.9');
-  await p4.getByText('中油自助 98 33.9 元').waitFor();
-  await p4.getByText('牌價 34.7').waitFor();
+  await p4.getByText('單價 33.9 元/L · 中油自助 98 牌價').waitFor();
   await p4.getByText(/下週（.*起）漲 0.2 元/).waitFor();
   await p4.getByLabel('金額', { exact: true }).fill('1000');
+  await p4.locator('.calc-row strong', { hasText: '29.499 公升' }).waitFor();
+  await p4.getByRole('button', { name: '改公升／單價' }).click();
+  await p4.getByText('中油自助 98 33.9 元').waitFor();
+  await p4.getByText('牌價 34.7').waitFor();
   const l = await p4.getByLabel('公升', { exact: true }).inputValue();
   if (l !== '29.499') throw new Error('公升應為 29.499，實際 ' + l);
   await p4.getByLabel('單價', { exact: true }).fill('33');
   await p4.getByRole('button', { name: '套用牌價' }).click();
   await p4.waitForFunction(() => document.querySelector('input[aria-label="單價"]')?.value === '33.9');
+  // 改回「只填金額」
+  await p4.getByRole('button', { name: '只填金額就好' }).click();
+  if (await p4.getByLabel('公升', { exact: true }).count()) throw new Error('應收起公升欄位');
   await ctx4.close();
 });
 

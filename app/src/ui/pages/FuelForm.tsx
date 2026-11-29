@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as repo from '../../db/repo';
 import type { FuelLog, FuelType } from '../../db/types';
 import { nextWeekChange, priceFor, type FuelPriceWeek, type PriceInfo } from '../../domain/fuelPrices';
-import { loadFuelPrices } from '../fuelPrices';
+import { SNAPSHOT, loadFuelPrices } from '../fuelPrices';
 import { computeSegments, sortLogs } from '../../domain/fuel';
 import { fmtDate, today, num } from '../../domain/dates';
 import { useStore } from '../store';
@@ -25,12 +25,33 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const [lastOdo, setLastOdo] = useState<number>();
   const [stations, setStations] = useState<string[]>([]);
   const lastEdited = useRef<'liters' | 'total'>('liters');
-  const [loaded, setLoaded] = useState(!id);
+  // 等車輛資料讀好再顯示，第一個畫面就帶好油價（不會閃一下）
+  const [loaded, setLoaded] = useState(false);
   const [fuelType, setFuelType] = useState<FuelType>('95');
-  const [priceHistory, setPriceHistory] = useState<FuelPriceWeek[]>([]);
+  const [priceHistory, setPriceHistory] = useState<FuelPriceWeek[]>(SNAPSHOT);
+  const historyRef = useRef(priceHistory);
+  historyRef.current = priceHistory;
   const priceTouched = useRef(!!id);
   const officialRef = useRef<PriceInfo | null>(null);
   const [selfService, setSelfService] = useState(false);
+  // 預設只要填金額：公升用單價自動換算。要手動改公升／單價時才展開（會記住）
+  const [manual, setManual] = useState<boolean>(() => {
+    if (id) return true;
+    try {
+      return localStorage.getItem('tp.fuelManual') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setManualPref = (v: boolean) => {
+    setManual(v);
+    try {
+      localStorage.setItem('tp.fuelManual', v ? '1' : '0');
+    } catch {
+      /* 忽略 */
+    }
+  };
+  const [lastPrice, setLastPrice] = useState<number>();
 
   useEffect(() => {
     repo.listFuel(vehicleId).then(async (logs) => {
@@ -58,12 +79,16 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
       }
       const last = sorted[sorted.length - 1];
       if (v) setLastOdo(await repo.currentOdometer(v));
+      // 單價：有中油牌價就用牌價；沒有（例如電動車、查不到）才用上次單價
+      const off = v ? priceFor(historyRef.current, v.fuelType, today(), !!v.selfService) : null;
+      if (off) setPrice(String(off.price));
+      else if (last) setPrice(String(last.pricePerLiter));
       if (last) {
-        // 有中油牌價就用牌價；沒有（例如離線）才用上次單價
-        if (!officialRef.current) setPrice(String(last.pricePerLiter));
+        setLastPrice(last.pricePerLiter);
         setStation(last.station ?? '');
         setPayment(last.payment);
       }
+      setLoaded(true);
     });
   }, [vehicleId, id]);
 
@@ -95,7 +120,11 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
   const save = async () => {
     const O = toNum(odo), L = toNum(liters), P = toNum(price), T = toNum(total);
     if (!Number.isFinite(O)) return toast('請輸入里程');
-    if (!Number.isFinite(L) || L <= 0) return toast(Number.isFinite(T) ? '請再填單價或公升（填兩個才能算出第三個）' : '請輸入金額、單價、公升其中兩個');
+    if (!Number.isFinite(T) && !Number.isFinite(L)) return toast('請輸入金額');
+    if (!Number.isFinite(L) || L <= 0) {
+      setManualPref(true);
+      return toast('查不到油價，請再填單價或公升');
+    }
     if (!Number.isFinite(T) && !Number.isFinite(P)) return toast('請再填金額或單價');
     if (lastOdo && !id && O < lastOdo) {
       const ok = await confirm(`里程 ${num(O)} 比上次 ${num(lastOdo)} 少，確定要儲存嗎？`);
@@ -137,58 +166,97 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
       ? `上次 ${num(lastOdo)}`
       : undefined;
 
+  const P = toNum(price);
+  const hasPrice = Number.isFinite(P) && P > 0;
+  const showFields = manual || !hasPrice;
+  const priceSource =
+    official && P === official.price
+      ? `${official.selfService ? '中油自助' : '中油'} ${FUEL_LABEL[fuelType]} 牌價（${fmtDate(official.effective).slice(5)} 起）`
+      : lastPrice !== undefined && P === lastPrice
+        ? '上次的單價'
+        : '自己填的單價';
+  const applyOfficial = () => {
+    if (!official) return;
+    const p = String(official.price);
+    setPrice(p);
+    recalc(liters, p, total, 'price');
+  };
+  const L = toNum(liters);
+
   if (!loaded) return null;
   return (
     <div className="page">
       <PageHeader title={id ? '加油紀錄' : '記加油'} right={id && <button className="icon-btn" onClick={remove} aria-label="刪除">🗑</button>} />
       <div className="form">
         <div className="two">
-          <Field label="日期">
-            <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
+          <div className="amount-field">
+            <Field label="金額（元）">
+              <NumInput value={total} onChange={(t) => { setTotal(t); recalc(liters, price, t, 'total'); }} placeholder="加了多少錢" ariaLabel="金額" autoFocus={!id} />
+            </Field>
+          </div>
           <Field label="里程（公里）" hint={odoHint}>
-            <NumInput value={odo} onChange={setOdo} placeholder={lastOdo ? String(lastOdo) : '目前里程'} ariaLabel="里程" autoFocus={!id} />
+            <NumInput value={odo} onChange={setOdo} placeholder={lastOdo ? String(lastOdo) : '目前里程'} ariaLabel="里程" />
           </Field>
         </div>
-        <div className="three">
-          <Field label="金額">
-            <NumInput value={total} onChange={(t) => { setTotal(t); recalc(liters, price, t, 'total'); }} placeholder="元" ariaLabel="金額" />
-          </Field>
-          <Field label="單價">
-            <NumInput decimal value={price} onChange={(p) => { priceTouched.current = true; setPrice(p); recalc(liters, p, total, 'price'); }} placeholder="元/L" ariaLabel="單價" />
-          </Field>
-          <Field label="公升">
-            <NumInput decimal value={liters} onChange={(l) => { setLiters(l); recalc(l, price, total, 'liters'); }} placeholder="L" ariaLabel="公升" />
-          </Field>
-        </div>
-        <p className="field-hint">
-          填任兩個，第三個自動算
-          {official && (
-            <>
-              <br />
-              {official.selfService ? '中油自助' : '中油'} {FUEL_LABEL[fuelType]} {official.price} 元（{fmtDate(official.effective).slice(5)} 起{official.selfService ? `，牌價 ${official.listPrice}` : ''}）
-              {toNum(price) !== official.price && (
-                <button
-                  className="link"
-                  onClick={() => {
-                    const p = String(official.price);
-                    setPrice(p);
-                    recalc(liters, p, total, 'price');
-                  }}
-                >
-                  套用牌價
-                </button>
+
+        {!showFields ? (
+          <section className="calc-card" aria-live="polite">
+            <div className="calc-row">
+              <span>自動換算</span>
+              <strong>{Number.isFinite(L) && L > 0 ? `${num(L, 3)} 公升` : '— 公升'}</strong>
+            </div>
+            <div className="calc-sub">
+              <span>
+                單價 {P} 元/L · {priceSource}
+              </span>
+              <button className="link" onClick={() => setManualPref(true)}>
+                改公升／單價
+              </button>
+            </div>
+          </section>
+        ) : (
+          <>
+            <div className="two">
+              <Field label="單價（元/L）">
+                <NumInput decimal value={price} onChange={(p) => { priceTouched.current = true; setPrice(p); recalc(liters, p, total, 'price'); }} placeholder="元/L" ariaLabel="單價" />
+              </Field>
+              <Field label="公升">
+                <NumInput decimal value={liters} onChange={(l) => { setLiters(l); recalc(l, price, total, 'liters'); }} placeholder="L" ariaLabel="公升" />
+              </Field>
+            </div>
+            <p className="field-hint">
+              金額、單價、公升填任兩個，第三個自動算
+              {official && (
+                <>
+                  <br />
+                  {official.selfService ? '中油自助' : '中油'} {FUEL_LABEL[fuelType]} {official.price} 元（{fmtDate(official.effective).slice(5)} 起{official.selfService ? `，牌價 ${official.listPrice}` : ''}）
+                  {P !== official.price && (
+                    <button className="link" onClick={applyOfficial}>
+                      套用牌價
+                    </button>
+                  )}
+                </>
               )}
-            </>
-          )}
-          {nextWeek && (
-            <>
-              <br />
-              下週（{fmtDate(nextWeek.effective).slice(5)} 起）{nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)} 元`}
-            </>
-          )}
-        </p>
+              {hasPrice && !id && (
+                <>
+                  <br />
+                  <button className="link" onClick={() => setManualPref(false)}>
+                    只填金額就好
+                  </button>
+                </>
+              )}
+            </p>
+          </>
+        )}
+        {nextWeek && (
+          <p className="field-hint">
+            下週（{fmtDate(nextWeek.effective).slice(5)} 起）{nextWeek.diff === 0 ? '不調整' : `${nextWeek.diff > 0 ? '漲' : '降'} ${Math.abs(nextWeek.diff)} 元`}
+          </p>
+        )}
         <Toggle checked={isFull} onChange={setIsFull} label="有加滿（油耗才準）" />
+        <Field label="日期">
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
         <Field group label="付款方式">
           <Chips name="付款方式" value={payment} onChange={setPayment} options={PAYMENTS.map((p) => ({ value: p, label: p }))} />
         </Field>
@@ -204,7 +272,7 @@ export function FuelForm({ vehicleId, id }: { vehicleId: string; id?: string }) 
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </div>
-      <SaveBar onSave={save} />
+      <SaveBar onSave={save} label={Number.isFinite(toNum(total)) && Number.isFinite(L) && L > 0 ? `儲存・${num(L, 3)} 公升` : '儲存'} />
     </div>
   );
 }
