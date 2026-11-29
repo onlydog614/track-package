@@ -6,10 +6,11 @@ on:
   push:
     branches: [main, claude/relaxed-keller-gri9m4]
     paths: ['app/**', '.github/workflows/pages.yml']
-  # 中油每週日中午公告次週牌價、週一 0 點生效：週日 13:30 與週一 00:15（台灣時間）各更新一次
+  # 中油每週日中午公告次週牌價、週一 0 點生效。
+  # GitHub 排程偶爾會延遲或漏跑，所以每天 13:47 都檢查一次，週一 00:17 再補一次（台灣時間）
   schedule:
-    - cron: '30 5 * * 0'
-    - cron: '15 16 * * 0'
+    - cron: '47 5 * * *'
+    - cron: '17 16 * * 0'
   workflow_dispatch:
 
 permissions:
